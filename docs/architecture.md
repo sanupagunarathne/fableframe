@@ -6,7 +6,8 @@ A modular monolith: a React frontend and a small local Express backend, both on
 ```
 client/            React + TypeScript (Vite)
   entrance/        common dashboard (placeholder until Phase 5)
-  library/         Sinhala-first library, search, import dialog
+  library/         Sinhala-first library: layout + routes, search, categories,
+                   authors, detail panel, personal lists, Wattpad list, import
   reader/          immersive reader: pagination, page-flip book, controls
   processing/      EPUB parser, PDF.js extraction, Tesseract OCR, Sinhala repair
   db/              IndexedDB (Dexie) tables
@@ -14,7 +15,8 @@ client/            React + TypeScript (Vite)
 server/            Express (loopback only)
   providers/       one file per book source, common BookProvider interface
   routes/          /api/books (search, content), /api/ocr (language models)
-shared/            types and logic used by both (book model, merge/dedupe)
+shared/            types and logic used by both (book model, merge/dedupe,
+                   Sinhala transliteration, categories)
 ```
 
 ## Data flow
@@ -46,6 +48,29 @@ screen size. Pages are recomputed whenever layout changes.
   paginated in idle time for page numbers.
 - `flipbook.ts` shows a sliding window of ≤ 36 pages in StPageFlip and swaps the
   window invisibly when you approach its edge.
+
+## Search across scripts
+
+`shared/transliterate.ts` romanizes Sinhala (ISO 15919, plus a "popular"
+spelling) and builds a loose comparison key that ignores the parts that vary
+between romanizations (vowel length, w/v, aspiration, doubled letters). The
+backend sends Sinhala-script queries in romanized form too, to providers that
+declare `romanizedMetadata`, and merges Sinhala books by that key (English books
+keep strict matching, so different English titles are never merged).
+
+Categories (`shared/categories.ts`) are lists of real searches: Library of
+Congress subject headings (used by Open Library and the Internet Archive) plus
+Sinhala keywords for Sinhala sources. There is no hand-made book list.
+
+## Personal lists
+
+IndexedDB table `collections` (Dexie schema v2), keyed by `[list, key]`.
+Favorites, Want to read, Finished and Wattpad are stored; Continue reading,
+Imported, Recently added and Bookmarks are derived from the books, progress and
+bookmark tables. A remote book is saved as a small snapshot of its search
+result, under the key `provider:item` — the same id the book gets once it is
+retrieved, so the two stay connected. Views update live through
+`dexie-react-hooks` (Apache-2.0).
 
 ## Storage
 

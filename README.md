@@ -5,7 +5,7 @@ immersive, physical-book reader. Runs on your own computer at `localhost`: no
 accounts, no database server, no paid services.
 
 **Status:** Phase 0 feasibility tests done (see [docs/phase0-feasibility.md](docs/phase0-feasibility.md)),
-project set up, and the **core book reader (Phase 2)** working:
+the **core book reader (Phase 2)** and the **library dashboard (Phase 3)** working:
 
 - Import your own **PDF** (text or scanned) and **EPUB** files — drag and drop.
 - **Sinhala OCR** (Tesseract, runs locally) for scanned pages, legacy-font pages
@@ -18,9 +18,23 @@ project set up, and the **core book reader (Phase 2)** working:
   margins, alignment, reduced motion, optional page sound, table of contents,
   search in book, bookmarks, original-page view for PDFs, full screen.
 - Progress and bookmarks saved locally and restored exactly.
-- Library: Sinhala-first search across Sinhala Wikibooks, Internet Archive,
-  Open Library, Google Books and Project Gutenberg, with duplicate merging and
-  per-source status; open readable books directly in the reader.
+- **Library dashboard (Phase 3):** Sinhala-first home and navigation; search
+  by anything, title, author, subject or ISBN across Sinhala Wikibooks,
+  Internet Archive, Open Library, Google Books and Project Gutenberg, with
+  per-source status, language filter and "only books I can read here".
+  Sinhala-script searches also find books that catalogues list in English
+  letters (මඩොල් දූව → _Maḍol dūva_), and duplicates are merged across
+  scripts. Categories (Sinhala novels, short stories, classical, poetry,
+  Buddhist, translated…; English genres), authors, book detail panels with
+  publisher/pages/editions/formats fetched on demand, and one-click retrieval
+  into the reader.
+- **Personal lists, all on this computer:** Continue Reading, Favorites, Want to
+  Read, Finished (automatic at the end of a book, or marked), My Book
+  Collection (imports), Recently Added and Bookmarks (open the reader at the
+  bookmark).
+- **Wattpad:** a reading list of story links that open on Wattpad. Wattpad's
+  terms forbid copying stories, so they are not shown in the reader (see the
+  Phase 0 report).
 
 Cinema (Phase 4) and the animated entrance (Phase 5) are placeholders.
 

@@ -1,5 +1,5 @@
 import type { BookSummary } from '../../../shared/providers.ts';
-import { fetchJson } from '../http.ts';
+import { fetchJson, ProviderError } from '../http.ts';
 import type { BookProvider } from './types.ts';
 
 interface OLDoc {
@@ -19,10 +19,13 @@ export const openLibrary: BookProvider = {
   name: 'Open Library',
   languages: ['si', 'en'],
   capabilities: 'Book metadata, ISBNs, editions and covers (discovery only)',
-  async search(query, { lang, limit }) {
+  romanizedMetadata: true,
+  async search(query, { lang, limit, field }) {
     const fields = 'key,title,author_name,first_publish_year,isbn,language,cover_i,ebook_access,subject';
     const langParam = lang === 'si' ? '&language=sin' : lang === 'en' ? '&language=eng' : '';
-    const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}${langParam}&fields=${fields}&limit=${limit}`;
+    const param = field === 'any' ? 'q' : field; // Open Library has title=, author=, subject=, isbn=
+    const value = field === 'isbn' ? query.replace(/[\s-]/g, '') : query;
+    const url = `https://openlibrary.org/search.json?${param}=${encodeURIComponent(value)}${langParam}&fields=${fields}&limit=${limit}`;
     const data = await fetchJson<{ docs: OLDoc[] }>(url, { timeoutMs: 20000 });
     return data.docs.map((d): BookSummary => {
       // Works list many languages (all editions); use the requested one when filtering.
@@ -49,5 +52,45 @@ export const openLibrary: BookProvider = {
         attribution: 'Open Library',
       };
     });
+  },
+  async getDetails(id) {
+    if (!/^\/works\/OL\d+W$/.test(id)) throw new ProviderError('Invalid Open Library work id', 400);
+    const [work, editions] = await Promise.all([
+      fetchJson<{
+        description?: string | { value: string };
+        subjects?: string[];
+      }>(`https://openlibrary.org${id}.json`),
+      fetchJson<{
+        size?: number;
+        entries?: {
+          publishers?: string[];
+          publish_date?: string;
+          number_of_pages?: number;
+          isbn_13?: string[];
+          isbn_10?: string[];
+          translated_from?: unknown[];
+          contributions?: string[];
+        }[];
+      }>(`https://openlibrary.org${id}/editions.json?limit=20`).catch(() => ({
+        size: undefined,
+        entries: [],
+      })),
+    ]);
+    const eds = editions.entries ?? [];
+    const uniq = (xs: (string | undefined)[]) => [...new Set(xs.filter((x): x is string => !!x))];
+    const description = typeof work.description === 'string' ? work.description : work.description?.value;
+    return {
+      description: description?.slice(0, 2000),
+      subjects: work.subjects?.slice(0, 12),
+      publishers: uniq(eds.flatMap((e) => e.publishers ?? [])).slice(0, 5),
+      publishDate: eds.find((e) => e.publish_date)?.publish_date,
+      pages: eds.find((e) => e.number_of_pages)?.number_of_pages,
+      isbns: uniq(eds.flatMap((e) => [...(e.isbn_13 ?? []), ...(e.isbn_10 ?? [])])).slice(0, 6),
+      // "Translated by …" appears in contributions on some editions.
+      translators: uniq(
+        eds.flatMap((e) => e.contributions ?? []).map((c) => c.match(/^(.*?)\s*\(Translator\)$/i)?.[1]),
+      ),
+      editionCount: editions.size,
+    };
   },
 };

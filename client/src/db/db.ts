@@ -1,5 +1,6 @@
-import Dexie, { type EntityTable } from 'dexie';
+import Dexie, { type EntityTable, type Table } from 'dexie';
 import type { Block, BookRecord, Chapter, ReadingLocation } from '@shared/book.ts';
+import type { MergedBook } from '@shared/providers.ts';
 
 /**
  * Local persistence in IndexedDB (via Dexie). No database server.
@@ -42,6 +43,30 @@ export interface OcrCacheRow {
   confidence: number;
 }
 
+/** Personal lists. "Currently reading", "Imported" and "Recently added" are derived, not stored. */
+export type ListId = 'favorite' | 'want' | 'finished' | 'wattpad';
+
+/**
+ * One book in one personal list. Books that are not downloaded are kept as a
+ * lightweight snapshot of their search result (no content), so the list works
+ * without retrieving anything.
+ */
+export interface CollectionRow {
+  list: ListId;
+  /** Local book id, or "<provider>:<item id>" for a remote book (same as its id once retrieved). */
+  key: string;
+  title: string;
+  authors: string[];
+  language: string;
+  cover?: string;
+  /** Search result snapshot for books that are not stored locally. */
+  remote?: MergedBook;
+  /** Original page for link-only entries (Wattpad). */
+  url?: string;
+  note?: string;
+  addedAt: number;
+}
+
 export const db = new Dexie('fableframe') as Dexie & {
   books: EntityTable<BookRecord, 'id'>;
   chapters: EntityTable<ChapterRow, 'bookId'>;
@@ -50,6 +75,7 @@ export const db = new Dexie('fableframe') as Dexie & {
   progress: EntityTable<ProgressRow, 'bookId'>;
   bookmarks: EntityTable<BookmarkRow, 'id'>;
   ocrCache: EntityTable<OcrCacheRow, 'fileHash'>;
+  collections: Table<CollectionRow, [ListId, string]>;
 };
 
 db.version(1).stores({
@@ -61,6 +87,7 @@ db.version(1).stores({
   bookmarks: '++id, bookId',
   ocrCache: '[fileHash+page+lang], fileHash',
 });
+db.version(2).stores({ collections: '[list+key], list, key, addedAt' });
 
 export async function loadChapter(bookId: string, index: number): Promise<Chapter> {
   const row = await db.chapters.get([bookId, index] as unknown as string);
@@ -100,4 +127,11 @@ export async function deleteBook(bookId: string) {
       await db.bookmarks.where('bookId').equals(bookId).delete();
     },
   );
+  // Lists keep remote books by the same key: keep the entry, but only as a
+  // remote snapshot if one exists; otherwise the entry would point to nothing.
+  await db.collections
+    .where('key')
+    .equals(bookId)
+    .filter((row) => !row.remote)
+    .delete();
 }
