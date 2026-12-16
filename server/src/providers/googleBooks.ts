@@ -25,9 +25,14 @@ export const googleBooks: BookProvider = {
   name: 'Google Books',
   languages: ['si', 'en'],
   capabilities: 'Metadata, covers and previews (reading happens on Google Books)',
-  async search(query, { lang, limit }) {
+  romanizedMetadata: true,
+  async search(query, { lang, limit, field }) {
+    const prefix = { any: '', title: 'intitle:', author: 'inauthor:', subject: 'subject:', isbn: 'isbn:' }[
+      field
+    ];
+    const value = field === 'isbn' ? query.replace(/[\s-]/g, '') : query;
     const params = new URLSearchParams({
-      q: query,
+      q: prefix + (field === 'any' || field === 'isbn' ? value : `"${value.replace(/"/g, '')}"`),
       maxResults: String(Math.min(limit, 40)),
       printType: 'books',
     });

@@ -6,7 +6,8 @@ A modular monolith: a React frontend and a small local Express backend, both on
 ```
 client/            React + TypeScript (Vite)
   entrance/        common dashboard (placeholder until Phase 5)
-  library/         Sinhala-first library, search, import dialog
+  library/         Sinhala-first library: layout + routes, search, categories,
+                   authors, detail panel, personal lists, Wattpad list, import
   reader/          immersive reader: pagination, page-flip book, controls
   processing/      EPUB parser, PDF.js extraction, Tesseract OCR, Sinhala repair
   db/              IndexedDB (Dexie) tables
@@ -14,7 +15,8 @@ client/            React + TypeScript (Vite)
 server/            Express (loopback only)
   providers/       one file per book source, common BookProvider interface
   routes/          /api/books (search, content), /api/ocr (language models)
-shared/            types and logic used by both (book model, merge/dedupe)
+shared/            types and logic used by both (book model, merge/dedupe,
+                   Sinhala transliteration, categories)
 ```
 
 ## Data flow
@@ -47,11 +49,69 @@ screen size. Pages are recomputed whenever layout changes.
 - `flipbook.ts` shows a sliding window of ≤ 36 pages in StPageFlip and swaps the
   window invisibly when you approach its edge.
 
+## Search across scripts
+
+`shared/transliterate.ts` romanizes Sinhala (ISO 15919, plus a "popular"
+spelling) and builds a loose comparison key that ignores the parts that vary
+between romanizations (vowel length, w/v, aspiration, doubled letters). The
+backend sends Sinhala-script queries in romanized form too, to providers that
+declare `romanizedMetadata`, and merges Sinhala books by that key (English books
+keep strict matching, so different English titles are never merged).
+
+Categories (`shared/categories.ts`) are lists of real searches: Library of
+Congress subject headings (used by Open Library and the Internet Archive) plus
+Sinhala keywords for Sinhala sources. There is no hand-made book list.
+
+## Personal lists
+
+IndexedDB table `collections` (Dexie schema v2), keyed by `[list, key]`.
+Favorites, Want to read, Finished and Wattpad are stored; Continue reading,
+Imported, Recently added and Bookmarks are derived from the books, progress and
+bookmark tables. A remote book is saved as a small snapshot of its search
+result, under the key `provider:item` — the same id the book gets once it is
+retrieved, so the two stay connected. Views update live through
+`dexie-react-hooks` (Apache-2.0).
+
+## Cinema
+
+- `server/src/cinema/tmdb.ts`: TMDB client (token from `.env`, responses
+  cached in memory), mapped to `shared/cinema.ts` types. Catalogue data only.
+- `server/src/cinema/providers/`: the media provider engine. Each provider
+  implements `find(query) → { streams, external }` and never touches the
+  catalogue. A `StreamSource` states kind (file/hls/youtube), content
+  (full/trailer/clip), licence and attribution; `external` lists matches that
+  exist but can't be played here, with the reason. Adding a provider means
+  adding a file and listing it in `providers/index.ts`.
+- Internet Archive: only items in `feature_films` whose `licenseurl` is a
+  Creative Commons public-domain/licence URL play in-app; items split into
+  several parts are linked instead. Subtitles are fetched through
+  `/api/cinema/subtitle` (archive.org only, validated file names, size limit)
+  and converted to WebVTT. `.asr.srt` files are labelled as automatic captions.
+- Watchmode (paid) is not used. Streaming availability comes from TMDB's
+  watch providers (JustWatch data) and is shown as information only.
+- Local video files use the File System Access API where available (the file
+  handle is kept in IndexedDB; permission is asked again when resuming), with
+  a plain file input fallback.
+
+## Entrance and environment switching
+
+- `client/src/world/world.ts`: the animation preference (localStorage), the
+  last page per environment (sessionStorage) and scroll positions, and the
+  transition currently playing.
+- `client/src/world/TransitionLayer.tsx`: one overlay above all routes. It
+  covers the screen, navigates while covered (so the destination's data loads
+  during the animation), then reveals it. Animations use the Web Animations
+  API, so no animation library is needed. GSAP and Motion were considered;
+  neither is required for these effects. Any click or key skips.
+- The entrance scenery is CSS only (`styles/world.css`): no images to
+  download, and it is sharp at any size.
+
 ## Storage
 
 - `localStorage`: reader preferences (Zustand `persist`).
 - IndexedDB via Dexie: books, chapters, images, optional original files,
-  progress, bookmarks, OCR cache. Dexie was adopted because it makes compound
+  progress, bookmarks, OCR cache, collections, watch progress, cinema lists,
+  local video file handles and their subtitles. Dexie was adopted because it makes compound
   keys and transactions much simpler; it is small and Apache-2.0.
 
 ## Decisions that differ from the original proposal
@@ -63,7 +123,7 @@ screen size. Pages are recomputed whenever layout changes.
 | react-pageflip            | StPageFlip used directly                  | The library moves DOM nodes itself, which fights React.                                                                                                                                                      |
 | DOMPurify for remote HTML | Not needed                                | HTML is parsed in an inert document and converted to data; it is never inserted into the page.                                                                                                               |
 | Gutendex only             | Gutendex + Gutenberg OPDS fallback        | Gutendex was unreachable for long periods during testing.                                                                                                                                                    |
-| GSAP / Motion             | Not installed yet                         | Only needed for Phase 5 transitions. GSAP is free but not open source ("standard no-charge licence"); Motion (MIT) is preferred.                                                                             |
+| GSAP / Motion             | Web Animations API                        | Built into browsers; enough for the curtain, book and page transitions with skip/cancel control, and adds nothing to the bundle. GSAP is free but not open source.                                           |
 
 ## Security
 

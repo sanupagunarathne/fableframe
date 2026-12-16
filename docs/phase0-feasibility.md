@@ -12,7 +12,7 @@ clean; **real scanned Sinhala books still need to be benchmarked**.
 | --- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Sinhala book discovery     | **Partly verified.** Internet Archive and Open Library return Sinhala results. Sinhala Wikibooks answered once, then HTTP 429 (rate-limited) from the shared cloud IP. Google Books returned HTTP 429 without an API key. Modern Sinhala fiction: metadata exists (e.g. Open Library lists _Maḍol dūva_, _Apē gama_), but **no freely readable copies** were found. |
 | 2   | English book retrieval     | **Verified end to end.** Search → EPUB download (24 MB _Pride and Prejudice_) → parse → 76-entry TOC → reader, in ~9.6 s; re-open from local storage in ~0.27 s.                                                                                                                                                                                                    |
-| 3   | Wattpad                    | **Not started.** No permitted access method verified yet; needs its own proof of concept (see below).                                                                                                                                                                                                                                                               |
+| 3   | Wattpad                    | **Done: in-app reading is not permitted.** Wattpad's terms forbid removing content by any automated or manual method, and there is no public developer API or oEmbed. Implemented as a local reading list that opens stories on Wattpad.                                                                                                                            |
 | 4   | Text PDF extraction        | **English: verified** (headings, paragraphs, hyphenation, running headers and page numbers removed). **Sinhala: the text layer is lossy** (see below); handled by automatic OCR fallback.                                                                                                                                                                           |
 | 5   | Sinhala OCR                | **Verified on clean synthetic scans:** 92–94 % mean confidence, body text essentially error-free, ≈2.4–4 s per page.                                                                                                                                                                                                                                                |
 | 6   | Interactive book rendering | **Verified.** Two-page spread, curl/shadow page turns, corner drag, keyboard, single page in narrow windows, Sinhala shaping, black text on cream paper.                                                                                                                                                                                                            |
@@ -93,13 +93,27 @@ pages in the DOM at any time, ~21 MB JS heap.
 `react-pageflip` was not used: StPageFlip moves DOM nodes itself, which conflicts
 with React rendering, so the reader drives it imperatively.
 
-## Wattpad (Test 3) — next proof of concept
+## Wattpad (Test 3)
 
-No official public API with unrestricted story retrieval exists, and Wattpad's
-terms restrict automated access. Plan: (1) check whether any documented,
-permitted endpoint exists for story metadata; (2) otherwise implement the agreed
-fallback — save a story link + local bookmark/reading list entry and open the
-original Wattpad page. No scraping, and no paid third-party API.
+Checked on 2026-12-16:
+
+- **Terms of Service** (policies.wattpad.com/terms): _"Don't scrape Wattpad.
+  Don't use any kind of software, device or method (whether it's manual or
+  automated) to "crawl", "spider" or otherwise remove any content from any part
+  of the Site or Services."_ This rules out retrieving chapters for the reader,
+  whether directly or through a third-party "Wattpad API" service (those work by
+  scraping).
+- **Developer API / embedding:** no public developer programme and no oEmbed
+  discovery link on story pages.
+
+**Decision (agreed fallback from the project brief):** Fableframe keeps a local
+Wattpad reading list. You paste a story or chapter link; the title is taken
+from the link itself (no request to Wattpad) and can be edited; you can add a
+note such as the part where you stopped; the story opens on Wattpad in a new
+tab. A "Search on Wattpad" box opens Wattpad's own search page. Nothing is
+downloaded from Wattpad and the reader never shows Wattpad text. If Wattpad
+publishes an API or a permitted embed later, a provider can be added behind the
+same interface.
 
 ## Hosts the app needs
 
@@ -107,3 +121,18 @@ original Wattpad page. No scraping, and no paid third-party API.
 `*.archive.org` download nodes), `openlibrary.org`, `covers.openlibrary.org`,
 `www.googleapis.com`, `raw.githubusercontent.com` (one-time OCR model download),
 and later `api.themoviedb.org` / `image.tmdb.org`.
+
+## Follow-up findings (Phase 3, 2026-12-16)
+
+- **Sinhala Wikibooks answered normally again** (the earlier HTTP 429 was
+  temporary). It holds modern Sinhala novels: collections of **Piyadasa
+  Sirisena**'s novels (died 1946, so public domain in Sri Lanka) and drama
+  collections, readable in the app as chapters.
+- **Romanized catalogue titles.** Open Library lists Sinhala books in ISO 15919
+  romanization ("Maḍol dūva", "Apē gama"); other sources use popular spellings
+  ("Madol Doova"). A Sinhala-script search now also sends romanized forms, and
+  duplicate detection compares titles with a cross-script "sounds alike" key.
+  Before: "මඩොල් දූව" found nothing in Open Library; after: it finds
+  _Maḍol dūva_ by Martin Wickramasinghe.
+- **Author search** for Martin Wickramasinghe returns 20 Open Library records,
+  all metadata-only (no readable copies), confirming the gap for modern fiction.

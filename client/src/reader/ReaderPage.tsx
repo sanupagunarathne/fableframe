@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { BookRecord, ReadingLocation } from '@shared/book.ts';
 import { blockText } from '@shared/book.ts';
 import { ModeSwitch } from '../components/ModeSwitch.tsx';
@@ -7,7 +7,7 @@ import { db, type BookmarkRow } from '../db/db.ts';
 import { BookLayout, type PageRef } from './bookLayout.ts';
 import { Flipbook } from './flipbook.ts';
 import { OriginalPageView } from './OriginalPageView.tsx';
-import { pageContains, pageLocation } from './paginate.ts';
+import { findPage, pageContains, pageLocation } from './paginate.ts';
 import {
   FONT_STACKS,
   MARGIN_SIZES,
@@ -66,6 +66,9 @@ async function loadFonts(s: ReaderSettings) {
 
 export function ReaderPage() {
   const { bookId: rawId = '' } = useParams();
+  // "?at=chapter.block.offset" opens a specific place (used by the Bookmarks shelf).
+  const [searchParams] = useSearchParams();
+  const at = searchParams.get('at');
   const bookId = decodeURIComponent(rawId);
   const settings = useReaderSettings();
   const vp = useViewport();
@@ -102,11 +105,13 @@ export function ReaderPage() {
       if (!b) return setError('This book is not in your library.');
       const p = await db.progress.get(bookId);
       if (p) locRef.current = p.location;
+      const jump = at?.match(/^(\d+)\.(\d+)\.(\d+)$/);
+      if (jump) locRef.current = { chapter: +jump[1]!, block: +jump[2]!, offset: +jump[3]! };
       setBookmarks(await db.bookmarks.where('bookId').equals(bookId).toArray());
       await db.books.update(bookId, { lastOpenedAt: Date.now() });
       setBook(b);
     })().catch((e) => setError(String(e)));
-  }, [bookId]);
+  }, [bookId, at]);
 
   const pendingSave = useRef<ReadingLocation | null>(null);
   const flushProgress = useCallback(() => {
@@ -114,8 +119,7 @@ export function ReaderPage() {
     if (!loc) return;
     pendingSave.current = null;
     const L = layoutRef.current;
-    const blocks = L?.chapters.get(loc.chapter)?.blocks.length || 1;
-    const percent = L ? Math.min(1, (loc.chapter + loc.block / blocks) / L.chapterCount) : 0;
+    const percent = L ? readFraction(L, loc) : 0;
     void db.progress.put({ bookId, location: loc, percent, updatedAt: Date.now() });
   }, [bookId]);
   // Saved immediately: page turns are at most about one per second, and a
@@ -160,11 +164,14 @@ export function ReaderPage() {
           return b && 'src' in b ? b.src?.page : undefined;
         })
         .find((p) => p !== undefined);
+      const pageNo = L.globalPageNumber(ref);
+      const total = L.totalPages();
+      // Exact once every chapter is paginated; until then estimate from chapters.
       const percent = Math.round(
-        ((ref.chapter + locRef.current.block / (chapter?.blocks.length || 1)) / L.chapterCount) * 100,
+        (pageNo !== undefined && total ? pageNo / total : readFraction(L, locRef.current)) * 100,
       );
       setCurrent(ref);
-      setPageInfo({ page: L.globalPageNumber(ref), total: L.totalPages(), percent, originalPage });
+      setPageInfo({ page: pageNo, total, percent, originalPage });
     },
     [saveProgress],
   );
@@ -703,4 +710,19 @@ function SettingsPanel() {
       </Row>
     </aside>
   );
+}
+
+/**
+ * Share of the book read at a location: by pages when all chapters are
+ * paginated, otherwise estimated from the chapter and block position.
+ */
+function readFraction(L: BookLayout, loc: ReadingLocation): number {
+  const pages = L.knownPages(loc.chapter);
+  if (pages) {
+    const page = L.globalPageNumber({ chapter: loc.chapter, page: findPage(pages, loc) });
+    const total = L.totalPages();
+    if (page !== undefined && total) return Math.min(1, page / total);
+  }
+  const blocks = L.chapters.get(loc.chapter)?.blocks.length || 1;
+  return Math.min(1, (loc.chapter + loc.block / blocks) / L.chapterCount);
 }

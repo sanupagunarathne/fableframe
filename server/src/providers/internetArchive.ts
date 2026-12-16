@@ -35,7 +35,8 @@ export const internetArchive: BookProvider = {
   name: 'Internet Archive',
   languages: ['si', 'en'],
   capabilities: 'Digitized books and scans (PDF/EPUB) where freely downloadable',
-  async search(query, { lang, limit }) {
+  romanizedMetadata: true,
+  async search(query, { lang, limit, field }) {
     const langQ =
       lang === 'si'
         ? ' AND language:(sin OR Sinhala OR Sinhalese OR si)'
@@ -44,7 +45,15 @@ export const internetArchive: BookProvider = {
           : '';
     // Strip Lucene syntax so user input cannot change the query structure.
     const terms = query.replace(/[:()"[\]{}^~*?\\/+\-!&|]/g, ' ').trim();
-    const q = `(title:(${terms}) OR creator:(${terms}) OR subject:(${terms})) AND mediatype:texts${langQ}`;
+    if (!terms) return [];
+    const fieldQ = {
+      any: `(title:(${terms}) OR creator:(${terms}) OR subject:(${terms}))`,
+      title: `title:(${terms})`,
+      author: `creator:(${terms})`,
+      subject: `subject:(${terms})`,
+      isbn: `isbn:(${terms.replace(/\s/g, '')})`,
+    }[field];
+    const q = `${fieldQ} AND mediatype:texts${langQ}`;
     const fl = [
       'identifier',
       'title',
@@ -89,6 +98,38 @@ export const internetArchive: BookProvider = {
         attribution: 'Internet Archive',
       };
     });
+  },
+  async getDetails(id) {
+    const meta = await fetchJson<{
+      files?: { format?: string; private?: string }[];
+      metadata?: Record<string, string | string[] | undefined>;
+    }>(`https://archive.org/metadata/${encodeURIComponent(id)}`);
+    const m = meta.metadata ?? {};
+    const restricted =
+      m['access-restricted-item'] === 'true' || isRestricted(arr(m.collection as string | string[]));
+    const formats = [
+      ...new Set(
+        (meta.files ?? [])
+          .filter((f) => !f.private)
+          .map((f) => f.format ?? '')
+          .filter((f) => /PDF|EPUB|DjVu|Text$/.test(f)),
+      ),
+    ];
+    const pages = Number(m.imagecount);
+    return {
+      description: arr(m.description as string | string[])[0]
+        ?.replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 2000),
+      publishers: arr(m.publisher as string | string[]).slice(0, 3),
+      publishDate: arr(m.date as string | string[])[0],
+      pages: Number.isFinite(pages) && pages > 0 ? pages : undefined,
+      subjects: arr(m.subject as string | string[]).slice(0, 12),
+      isbns: arr(m.isbn as string | string[]).slice(0, 4),
+      formats,
+      access: restricted ? 'Lending library only (borrow on archive.org)' : undefined,
+    };
   },
   async getContent(id) {
     // Re-check the actual files: search results alone do not guarantee a download.

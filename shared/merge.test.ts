@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeResults, normalizeForMatch } from './merge.ts';
+import { cleanAuthorName, mergeResults, normalizeForMatch } from './merge.ts';
 import type { BookSummary } from './providers.ts';
 
 const base = (p: Partial<BookSummary>): BookSummary => ({
@@ -65,5 +65,46 @@ describe('mergeResults editions', () => {
       base({ provider: 'ol', title: 'Pride and Prejudice', authors: ['Austen, Jane'] }),
     ]);
     expect(r.map((g) => g.sources.length)).toEqual([2, 1]);
+  });
+});
+
+describe('mergeResults across scripts', () => {
+  it('merges a Sinhala-script record with a romanized catalogue record', () => {
+    const r = mergeResults([
+      base({
+        provider: 'internetarchive',
+        title: 'මඩොල් දූව',
+        authors: ['මාර්ටින් වික්‍රමසිංහ'],
+        language: 'si',
+        readable: 'in-app',
+      }),
+      base({
+        provider: 'openlibrary',
+        title: 'Madol doova',
+        authors: ['Martin Wickramasinghe'],
+        language: 'si',
+        year: '1947',
+      }),
+    ]);
+    expect(r).toHaveLength(1);
+    expect(r[0]!.primary.provider).toBe('internetarchive');
+    expect(r[0]!.primary.year).toBe('1947');
+  });
+  it('does not merge a Sinhala original with its English translation', () => {
+    const r = mergeResults([
+      base({ provider: 'a', title: 'Madol doova', authors: ['Wickramasinghe'], language: 'si' }),
+      base({ provider: 'b', title: 'Madol doova', authors: ['Wickramasinghe'], language: 'en' }),
+    ]);
+    expect(r).toHaveLength(2);
+  });
+});
+
+describe('cleanAuthorName', () => {
+  it('turns catalogue headings into display names', () => {
+    expect(cleanAuthorName('Doyle, Arthur Conan, Sir, 1859-1930, author')).toBe('Arthur Conan Doyle');
+    expect(cleanAuthorName('Austen, Jane, 1775-1817')).toBe('Jane Austen');
+    expect(cleanAuthorName('Wickramasinghe, Martin')).toBe('Martin Wickramasinghe');
+    expect(cleanAuthorName('Martin Wickramasinghe')).toBe('Martin Wickramasinghe');
+    expect(cleanAuthorName('මාර්ටින් වික්‍රමසිංහ')).toBe('මාර්ටින් වික්‍රමසිංහ');
   });
 });

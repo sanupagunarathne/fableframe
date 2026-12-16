@@ -99,15 +99,37 @@ export const gutenberg: BookProvider = {
   name: 'Project Gutenberg',
   languages: ['en'],
   capabilities: 'Public-domain English ebooks with EPUB download (Gutendex API, Gutenberg OPDS fallback)',
-  async search(query, { lang, limit }) {
+  async search(query, { lang, limit, field }) {
     if (lang === 'si') return []; // Gutenberg has no Sinhala catalog.
+    if (field === 'isbn') return []; // Gutenberg ebooks have no ISBNs.
     try {
-      const url = `${BASE}?search=${encodeURIComponent(query)}&languages=en`;
+      const param = field === 'subject' ? 'topic' : 'search';
+      const url = `${BASE}?${param}=${encodeURIComponent(query)}&languages=en`;
       const data = await fetchJson<{ results: GutendexBook[] }>(url, { timeoutMs: 12000 });
-      return data.results.slice(0, limit).map(toSummary);
+      const results = data.results.map(toSummary);
+      // Gutendex searches titles and authors together; narrow to the requested field.
+      const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+      const has = (s: string) => words.every((w) => s.toLowerCase().includes(w));
+      const narrowed =
+        field === 'author'
+          ? results.filter((b) => has(b.authors.join(' ')))
+          : field === 'title'
+            ? results.filter((b) => has(b.title))
+            : results;
+      return narrowed.slice(0, limit);
     } catch {
       return searchOpds(query, limit);
     }
+  },
+  async getDetails(id) {
+    if (!/^\d+$/.test(id)) throw new Error('Invalid Gutenberg id');
+    const b = await fetchJson<GutendexBook & { summaries?: string[] }>(`${BASE}${id}`, { timeoutMs: 10000 });
+    return {
+      description: b.summaries?.[0],
+      translators: b.translators.map((t) => t.name),
+      subjects: b.subjects.slice(0, 12),
+      formats: ['EPUB'],
+    };
   },
   async getContent(id) {
     if (!/^\d+$/.test(id)) throw new Error('Invalid Gutenberg id');

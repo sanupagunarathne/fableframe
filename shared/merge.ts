@@ -1,4 +1,5 @@
 import type { BookSummary, MergedBook } from './providers.ts';
+import { looseKey } from './transliterate.ts';
 
 /** Normalizes a title or name for duplicate detection (keeps Sinhala letters). */
 export function normalizeForMatch(s: string): string {
@@ -21,10 +22,14 @@ function surname(author: string): string {
 /**
  * Duplicate keys for a result: ISBN (when present) and title + author surname.
  * Language is part of the title key so translations are never merged with originals.
+ * Sinhala books are compared with a loose cross-script key, because catalogues
+ * list them in Sinhala script or in varying romanizations.
  */
 export function mergeKeys(b: BookSummary): string[] {
-  const author = b.authors[0] ? surname(b.authors[0]) : '';
-  const keys = [`t:${b.language}:${normalizeForMatch(b.title)}:${author}`];
+  const norm = (s: string) =>
+    b.language === 'si' ? looseKey(s) || normalizeForMatch(s) : normalizeForMatch(s);
+  const author = b.authors[0] ? norm(surname(b.authors[0])) : '';
+  const keys = [`t:${b.language}:${norm(b.title)}:${author}`];
   for (const isbn of b.isbns ?? []) keys.push(`isbn:${isbn.replace(/[^0-9X]/gi, '')}`);
   return keys;
 }
@@ -63,4 +68,21 @@ export function mergeResults(items: BookSummary[]): MergedBook[] {
     }
     return { key: mergeKeys(primary)[0]!, primary, sources: sorted };
   });
+}
+
+/**
+ * Tidies catalogue-style author names for display:
+ * "Doyle, Arthur Conan, Sir, 1859-1930, author" → "Arthur Conan Doyle".
+ */
+export function cleanAuthorName(name: string): string {
+  let n = name
+    .replace(/\[.*?\]/g, '')
+    .replace(/,?\s*\(?\b(\d{3,4})?\s*-\s*(\d{3,4})?\)?\.?/g, (m) => (/\d/.test(m) ? '' : m))
+    .replace(/,?\s*\b(author|editor|translator|compiler|illustrator|sir|ed\.)\b\.?/gi, '')
+    .replace(/\s+/g, ' ')
+    .replace(/[,;.\s]+$/, '')
+    .trim();
+  const parts = n.split(/\s*,\s*/);
+  if (parts.length === 2 && parts[0] && parts[1] && !/\d/.test(n)) n = `${parts[1]} ${parts[0]}`;
+  return n || name.trim();
 }

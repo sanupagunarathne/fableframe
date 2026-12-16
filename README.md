@@ -5,7 +5,7 @@ immersive, physical-book reader. Runs on your own computer at `localhost`: no
 accounts, no database server, no paid services.
 
 **Status:** Phase 0 feasibility tests done (see [docs/phase0-feasibility.md](docs/phase0-feasibility.md)),
-project set up, and the **core book reader (Phase 2)** working:
+the **core book reader (Phase 2)**, the **library dashboard (Phase 3)**, the **cinema (Phase 4)** and the **artistic entrance (Phase 5)** working:
 
 - Import your own **PDF** (text or scanned) and **EPUB** files — drag and drop.
 - **Sinhala OCR** (Tesseract, runs locally) for scanned pages, legacy-font pages
@@ -18,11 +18,57 @@ project set up, and the **core book reader (Phase 2)** working:
   margins, alignment, reduced motion, optional page sound, table of contents,
   search in book, bookmarks, original-page view for PDFs, full screen.
 - Progress and bookmarks saved locally and restored exactly.
-- Library: Sinhala-first search across Sinhala Wikibooks, Internet Archive,
-  Open Library, Google Books and Project Gutenberg, with duplicate merging and
-  per-source status; open readable books directly in the reader.
+- **Library dashboard (Phase 3):** Sinhala-first home and navigation; search
+  by anything, title, author, subject or ISBN across Sinhala Wikibooks,
+  Internet Archive, Open Library, Google Books and Project Gutenberg, with
+  per-source status, language filter and "only books I can read here".
+  Sinhala-script searches also find books that catalogues list in English
+  letters (මඩොල් දූව → _Maḍol dūva_), and duplicates are merged across
+  scripts. Categories (Sinhala novels, short stories, classical, poetry,
+  Buddhist, translated…; English genres), authors, book detail panels with
+  publisher/pages/editions/formats fetched on demand, and one-click retrieval
+  into the reader.
+- **Personal lists, all on this computer:** Continue Reading, Favorites, Want to
+  Read, Finished (automatic at the end of a book, or marked), My Book
+  Collection (imports), Recently Added and Bookmarks (open the reader at the
+  bookmark).
+- **Wattpad:** a reading list of story links that open on Wattpad. Wattpad's
+  terms forbid copying stories, so they are not shown in the reader (see the
+  Phase 0 report).
 
-Cinema (Phase 4) and the animated entrance (Phase 5) are placeholders.
+- **Cinema (Phase 4):** movie and series catalogue from TMDB (trending,
+  latest, upcoming, top rated, Sinhala cinema), browse with multi-select
+  language and genre filters, search, detail pages with cast, trailers,
+  recommendations and "where to watch" (JustWatch data via TMDB, shown as
+  information only), seasons and episodes. Watchlist, favorites, continue
+  watching and watch history, all stored on this computer.
+- **Playback only from verified sources.** The media provider engine is
+  separate from the catalogue and currently has two providers:
+  - Internet Archive feature films, played in-app only when the item states a
+    public-domain or Creative Commons licence (others are linked, with the reason).
+  - Official trailers through YouTube's privacy-enhanced player.
+    You can also play **your own video files** (MP4/WebM), with your own
+    .srt/.vtt subtitles. They are not copied or uploaded, and Chromium browsers
+    remember the file so it can be resumed. The player has quality, subtitle,
+    audio-track (when the file has several) and speed menus, theater and full
+    screen, a buffering indicator, error messages with automatic fallback to the
+    next copy, resume, auto next episode and keyboard shortcuts. Controls a source
+    can't support are hidden; audio and subtitle languages are only shown when
+    the source states them.
+
+- **Entrance (Phase 5):** two worlds side by side, a theatre stage (velvet
+  curtains, projector beam, film grain) and a lamp-lit bookshelf with a
+  hardcover that opens when you point at it. Entering the cinema opens the
+  curtains; entering the library opens the book and turns its page. The
+  destination loads during the animation, any click or key skips it, and
+  **Animations: Auto / On / Off** (Auto follows the system's reduce-motion
+  setting) is on the entrance. Shortcuts: <kbd>C</kbd> cinema, <kbd>L</kbd>
+  library. "Continue reading / watching" shortcuts appear when you have
+  something in progress.
+- **Cinema ⇄ Library switch** (bottom left, with a home button to the
+  entrance): each environment remembers the page and scroll position you
+  left (for the browser session), so switching back returns you there,
+  including into the open book.
 
 ## Run it
 
@@ -44,7 +90,9 @@ Open http://127.0.0.1:5173. The backend runs on 127.0.0.1:5174.
 
 Optional free keys in `.env`: `GOOGLE_BOOKS_API_KEY` (Google Books is usually
 over quota without one), `FABLEFRAME_CONTACT` (an email or URL; Wikimedia asks
-API clients to identify themselves), `TMDB_READ_TOKEN` (for the cinema, later).
+API clients to identify themselves), `TMDB_READ_TOKEN` (required for the cinema: create a free TMDB account, then
+copy the **API Read Access Token** from https://www.themoviedb.org/settings/api),
+`FABLEFRAME_WATCH_REGION` (two-letter country for "where to watch", default `LK`).
 
 The first OCR run downloads the Sinhala (1.7 MB) and/or English (23 MB) model
 once from the official tesseract-ocr repository into `.cache/tessdata`.

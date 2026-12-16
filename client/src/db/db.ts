@@ -1,5 +1,7 @@
-import Dexie, { type EntityTable } from 'dexie';
+import Dexie, { type EntityTable, type Table } from 'dexie';
 import type { Block, BookRecord, Chapter, ReadingLocation } from '@shared/book.ts';
+import type { MediaSummary, MediaType } from '@shared/cinema.ts';
+import type { MergedBook } from '@shared/providers.ts';
 
 /**
  * Local persistence in IndexedDB (via Dexie). No database server.
@@ -42,6 +44,75 @@ export interface OcrCacheRow {
   confidence: number;
 }
 
+/** Personal lists. "Currently reading", "Imported" and "Recently added" are derived, not stored. */
+export type ListId = 'favorite' | 'want' | 'finished' | 'wattpad';
+
+/**
+ * One book in one personal list. Books that are not downloaded are kept as a
+ * lightweight snapshot of their search result (no content), so the list works
+ * without retrieving anything.
+ */
+export interface CollectionRow {
+  list: ListId;
+  /** Local book id, or "<provider>:<item id>" for a remote book (same as its id once retrieved). */
+  key: string;
+  title: string;
+  authors: string[];
+  language: string;
+  cover?: string;
+  /** Search result snapshot for books that are not stored locally. */
+  remote?: MergedBook;
+  /** Original page for link-only entries (Wattpad). */
+  url?: string;
+  note?: string;
+  addedAt: number;
+}
+
+/** Playback position of a movie ("movie:ID") or an episode ("tv:ID:S:E"). */
+export interface WatchProgressRow {
+  key: string;
+  /** "movie:ID" or "tv:ID": groups the episodes of a series. */
+  mediaKey: string;
+  type: MediaType;
+  tmdbId: number;
+  season?: number;
+  episode?: number;
+  episodeTitle?: string;
+  title: string;
+  poster?: string;
+  backdrop?: string;
+  /** Seconds. */
+  position: number;
+  duration: number;
+  finished: boolean;
+  /** Provider id of the source that was playing, e.g. "internetarchive" or "local". */
+  source: string;
+  updatedAt: number;
+}
+
+export type CinemaListId = 'watchlist' | 'favorite';
+export interface CinemaListRow {
+  list: CinemaListId;
+  /** "movie:ID" or "tv:ID". */
+  key: string;
+  item: MediaSummary;
+  addedAt: number;
+}
+
+/**
+ * A video file on this computer chosen for a movie or episode. Only a file
+ * handle is stored (where the browser supports it), never the video itself.
+ */
+export interface MediaFileRow {
+  key: string;
+  name: string;
+  handle?: FileSystemFileHandle;
+  subtitleName?: string;
+  /** Converted WebVTT text of a subtitle file chosen with the video (small). */
+  subtitleVtt?: string;
+  updatedAt: number;
+}
+
 export const db = new Dexie('fableframe') as Dexie & {
   books: EntityTable<BookRecord, 'id'>;
   chapters: EntityTable<ChapterRow, 'bookId'>;
@@ -50,6 +121,10 @@ export const db = new Dexie('fableframe') as Dexie & {
   progress: EntityTable<ProgressRow, 'bookId'>;
   bookmarks: EntityTable<BookmarkRow, 'id'>;
   ocrCache: EntityTable<OcrCacheRow, 'fileHash'>;
+  collections: Table<CollectionRow, [ListId, string]>;
+  watchProgress: EntityTable<WatchProgressRow, 'key'>;
+  cinemaLists: Table<CinemaListRow, [CinemaListId, string]>;
+  mediaFiles: EntityTable<MediaFileRow, 'key'>;
 };
 
 db.version(1).stores({
@@ -60,6 +135,12 @@ db.version(1).stores({
   progress: 'bookId, updatedAt',
   bookmarks: '++id, bookId',
   ocrCache: '[fileHash+page+lang], fileHash',
+});
+db.version(2).stores({ collections: '[list+key], list, key, addedAt' });
+db.version(3).stores({
+  watchProgress: 'key, mediaKey, updatedAt',
+  cinemaLists: '[list+key], list, key, addedAt',
+  mediaFiles: 'key',
 });
 
 export async function loadChapter(bookId: string, index: number): Promise<Chapter> {
@@ -100,4 +181,11 @@ export async function deleteBook(bookId: string) {
       await db.bookmarks.where('bookId').equals(bookId).delete();
     },
   );
+  // Lists keep remote books by the same key: keep the entry, but only as a
+  // remote snapshot if one exists; otherwise the entry would point to nothing.
+  await db.collections
+    .where('key')
+    .equals(bookId)
+    .filter((row) => !row.remote)
+    .delete();
 }

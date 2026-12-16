@@ -52,10 +52,13 @@ export const wikibooks: BookProvider = {
   name: 'Sinhala Wikibooks',
   languages: ['si'],
   capabilities: 'Sinhala books written on Wikibooks (CC BY-SA), read as chapters',
-  async search(query, { lang, limit }) {
+  async search(query, { lang, limit, field }) {
     if (lang === 'en') return [];
+    // Wikibooks pages have no author or ISBN metadata.
+    if (field === 'author' || field === 'isbn') return [];
+    const srsearch = field === 'title' ? `intitle:${query}` : query;
     const data = await fetchJson<{ query: { search: { title: string; snippet: string }[] } }>(
-      api({ action: 'query', list: 'search', srsearch: query, srnamespace: '0', srlimit: String(limit * 2) }),
+      api({ action: 'query', list: 'search', srsearch, srnamespace: '0', srlimit: String(limit * 2) }),
     );
     // Show books (root pages) rather than individual chapter subpages.
     const roots = new Map<string, string>();
@@ -76,9 +79,15 @@ export const wikibooks: BookProvider = {
         contentKind: 'html-chapters',
         externalUrl: pageUrl(title),
         license: 'CC BY-SA 4.0',
-        attribution: `“${title}”, Sinhala Wikibooks contributors, ${pageUrl(title)}`,
+        // Human-readable link in the attribution text (CC BY-SA asks for a link to the source).
+        attribution: `“${title}”, Sinhala Wikibooks contributors, https://si.wikibooks.org/wiki/${title.replace(/ /g, '_')}`,
       } satisfies BookSummary;
     });
+  },
+  async getDetails(title) {
+    const html = await parsePage(title);
+    const linked = linkedSubpages(title, html).length;
+    return { chapters: 1 + (linked || (await allSubpages(title)).length) };
   },
   async getContent(title) {
     const rootHtml = await parsePage(title);
