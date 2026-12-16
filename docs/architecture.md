@@ -93,6 +93,19 @@ retrieved, so the two stay connected. Views update live through
   handle is kept in IndexedDB; permission is asked again when resuming), with
   a plain file input fallback.
 
+## Entrance and environment switching
+
+- `client/src/world/world.ts`: the animation preference (localStorage), the
+  last page per environment (sessionStorage) and scroll positions, and the
+  transition currently playing.
+- `client/src/world/TransitionLayer.tsx`: one overlay above all routes. It
+  covers the screen, navigates while covered (so the destination's data loads
+  during the animation), then reveals it. Animations use the Web Animations
+  API, so no animation library is needed. GSAP and Motion were considered;
+  neither is required for these effects. Any click or key skips.
+- The entrance scenery is CSS only (`styles/world.css`): no images to
+  download, and it is sharp at any size.
+
 ## Storage
 
 - `localStorage`: reader preferences (Zustand `persist`).
@@ -110,7 +123,7 @@ retrieved, so the two stay connected. Views update live through
 | react-pageflip            | StPageFlip used directly                  | The library moves DOM nodes itself, which fights React.                                                                                                                                                      |
 | DOMPurify for remote HTML | Not needed                                | HTML is parsed in an inert document and converted to data; it is never inserted into the page.                                                                                                               |
 | Gutendex only             | Gutendex + Gutenberg OPDS fallback        | Gutendex was unreachable for long periods during testing.                                                                                                                                                    |
-| GSAP / Motion             | Not installed yet                         | Only needed for Phase 5 transitions. GSAP is free but not open source ("standard no-charge licence"); Motion (MIT) is preferred.                                                                             |
+| GSAP / Motion             | Web Animations API                        | Built into browsers; enough for the curtain, book and page transitions with skip/cancel control, and adds nothing to the bundle. GSAP is free but not open source.                                           |
 
 ## Security
 

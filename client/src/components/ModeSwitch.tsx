@@ -1,8 +1,22 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { useGoTo } from '../world/useGoTo.ts';
+import { rectOf, saveScroll, useLastPlace } from '../world/world.ts';
 
-/** Persistent bottom-left Cinema ⇄ Library switch, plus a home control. */
+/**
+ * Persistent bottom-left Cinema ⇄ Library switch, plus a home control.
+ * Each environment remembers where you were (page and scroll position), so
+ * switching back returns you there.
+ */
 export function ModeSwitch({ mode, className = '' }: { mode: 'cinema' | 'library'; className?: string }) {
-  const navigate = useNavigate();
+  const location = useLocation();
+  const here = location.pathname + location.search;
+  const remember = useLastPlace((s) => s.remember);
+  const goTo = useGoTo();
+  useEffect(() => {
+    remember(mode, here);
+  }, [mode, here, remember]);
+  const leave = () => saveScroll(here);
   const dark = mode === 'cinema';
   return (
     <nav
@@ -15,8 +29,9 @@ export function ModeSwitch({ mode, className = '' }: { mode: 'cinema' | 'library
     >
       <Link
         to="/"
-        title="Home"
-        aria-label="Home"
+        onClick={leave}
+        title="Fableframe entrance"
+        aria-label="Fableframe entrance"
         className="grid size-9 place-items-center rounded-full hover:bg-white/15"
       >
         <svg
@@ -35,7 +50,15 @@ export function ModeSwitch({ mode, className = '' }: { mode: 'cinema' | 'library
           key={m}
           type="button"
           aria-pressed={mode === m}
-          onClick={() => mode !== m && navigate(`/${m}`)}
+          onClick={(e) => {
+            if (mode === m) return;
+            leave();
+            goTo(
+              m === 'cinema' ? 'to-cinema' : 'to-library',
+              useLastPlace.getState().path[m] ?? `/${m}`,
+              rectOf(e.currentTarget),
+            );
+          }}
           className={`rounded-full px-4 py-1.5 text-sm transition ${
             mode === m
               ? dark

@@ -1,67 +1,198 @@
-import { Link } from 'react-router-dom';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect, useRef } from 'react';
+import { db } from '../db/db.ts';
+import { formatTime, watchPath } from '../cinema/data.ts';
+import { readPath } from '../library/data.ts';
+import { useGoTo } from '../world/useGoTo.ts';
+import { rectOf, useLastPlace, useMotionPref, type MotionPref, type World } from '../world/world.ts';
+import { SHELVES } from './scenery.ts';
 
 /**
- * Common entrance (Phase 5 will add the curtain / book-opening transitions).
- * Two storytelling worlds, side by side.
+ * The common entrance: two storytelling worlds side by side. Each world is one
+ * large surface; entering plays a short, skippable transition (curtains for the
+ * cinema, an opening book for the library) while the destination loads.
  */
 export function Entrance() {
+  const motion = useMotionPref((s) => s.motion);
+  const last = useLastPlace((s) => s.path);
+  const goTo = useGoTo();
+  const cinemaRef = useRef<HTMLElement>(null);
+  const libraryRef = useRef<HTMLElement>(null);
+  const resume = useResume();
+
+  const enter = (world: World, to?: string) =>
+    goTo(
+      world === 'cinema' ? 'enter-cinema' : 'enter-library',
+      to ?? last[world] ?? `/${world}`,
+      rectOf(world === 'cinema' ? cinemaRef.current : libraryRef.current),
+    );
+  const enterRef = useRef(enter);
+  useEffect(() => {
+    enterRef.current = enter;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.target instanceof HTMLInputElement) return;
+      if (e.key === 'c' || e.key === 'C') enterRef.current('cinema');
+      if (e.key === 'l' || e.key === 'L') enterRef.current('library');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const click = (world: World, to?: string) => (e: React.MouseEvent) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // new tab etc.
+    e.preventDefault();
+    enter(world, to);
+  };
+
   return (
-    <main className="grid h-full grid-cols-1 md:grid-cols-2">
-      <Link
-        to="/cinema"
-        className="group relative flex flex-col justify-end overflow-hidden bg-[#07080c] p-10 text-[#ece7df] focus-visible:outline-none md:p-16"
-      >
-        <div
-          aria-hidden
-          className="absolute inset-0 opacity-80 transition duration-700 group-hover:scale-105 group-hover:opacity-100"
-          style={{
-            background:
-              'radial-gradient(ellipse at 50% 10%, rgba(255,240,210,.22), transparent 55%), repeating-linear-gradient(90deg, #3a0c10 0 18px, #520f15 18px 30px, #2a080b 30px 44px)',
-            maskImage: 'linear-gradient(to bottom, black 0%, black 55%, transparent 100%)',
-          }}
-        />
-        <div
-          aria-hidden
-          className="absolute inset-x-0 top-0 h-6 bg-[repeating-linear-gradient(90deg,#111_0_14px,transparent_14px_22px)] opacity-60"
-        />
-        <div className="relative">
-          <p className="mb-3 text-xs tracking-[0.4em] text-[#d94a3a] uppercase">Cinema</p>
-          <h2 className="font-display text-5xl md:text-6xl">Movies &amp; Series</h2>
-          <p className="mt-3 max-w-sm text-sm text-white/60">
-            චිත්‍රපට සහ කතාමාලා — every language, one screen.
-          </p>
-          <span className="mt-8 inline-block border-b border-white/40 pb-1 text-sm tracking-widest uppercase group-hover:border-white">
-            Enter Cinema →
-          </span>
+    <main className={`ff-entrance ${motion === 'off' ? 'ff-still' : motion === 'full' ? 'ff-full' : ''}`}>
+      <h1 className="ff-brand">Fableframe</h1>
+
+      {/* ---------- Cinema ---------- */}
+      <section ref={cinemaRef} className="ff-world ff-world-cinema">
+        <div className="ff-scene" aria-hidden>
+          <div className="ff-cin-screen" />
+          <div className="ff-cin-curtain ff-velvet left" />
+          <div className="ff-cin-curtain ff-velvet right" />
+          <div className="ff-cin-valance ff-valance" />
+          <div className="ff-cin-stage" />
+          <div className="ff-cin-beam ff-ambient" />
+          <div className="ff-cin-seats" />
+          <div className="ff-filmstrip ff-ambient" />
+          <div className="ff-grain ff-ambient" />
         </div>
-      </Link>
-      <Link
-        to="/library"
-        className="library-env group relative flex flex-col justify-end overflow-hidden p-10 focus-visible:outline-none md:p-16"
-      >
-        <div
-          aria-hidden
-          className="absolute inset-x-0 top-0 h-2/3 opacity-70 transition duration-700 group-hover:opacity-95"
-          style={{
-            background:
-              'radial-gradient(ellipse at 50% 0%, rgba(255,200,120,.5), transparent 60%), repeating-linear-gradient(90deg, #6b4423 0 26px, #8a5a2e 26px 30px, #4e301a 30px 52px, #a1703b 52px 57px, #5b3a21 57px 84px)',
-            maskImage: 'linear-gradient(to bottom, black 0%, transparent 100%)',
-          }}
+        <a
+          href="/cinema"
+          onClick={click('cinema')}
+          className="ff-world-link"
+          aria-label="Enter Cinema: movies and TV series"
+          aria-keyshortcuts="C"
         />
-        <div className="relative">
-          <p className="mb-3 text-xs tracking-[0.4em] text-[#8a5a2e] uppercase">Library · පුස්තකාලය</p>
-          <h2 className="font-display text-5xl text-[#2a1a0e] md:text-6xl">සිංහල &amp; English Books</h2>
-          <p className="mt-3 max-w-sm text-sm text-[#5b3a21]/80">
-            Read like a real book — cream pages, black ink, turning paper.
-          </p>
-          <span className="mt-8 inline-block border-b border-[#5b3a21]/50 pb-1 text-sm tracking-widest text-[#3a2414] uppercase group-hover:border-[#3a2414]">
-            Enter Library →
-          </span>
+        <div className="ff-world-text text-[#ece7df]">
+          <p className="ff-kicker text-[#e5493a]">Cinema · සිනමාව</p>
+          <h2 className="ff-title">Movies &amp; TV Series</h2>
+          <p className="ff-sub text-white/65">චිත්‍රපට සහ කතාමාලා — every language, on one screen.</p>
+          <span className="ff-cta border-white/40 text-white">Enter Cinema</span>
+          {resume?.cinema && (
+            <a
+              href={resume.cinema.to}
+              onClick={click('cinema', resume.cinema.to)}
+              className="ff-resume ff-resume-dark"
+            >
+              <span>Continue watching</span> {resume.cinema.label}
+            </a>
+          )}
         </div>
-      </Link>
-      <h1 className="pointer-events-none fixed top-6 left-1/2 -translate-x-1/2 font-display text-lg tracking-[0.5em] text-white mix-blend-difference uppercase">
-        Fableframe
-      </h1>
+      </section>
+
+      {/* ---------- Library ---------- */}
+      <section ref={libraryRef} className="ff-world ff-world-library">
+        <div className="ff-scene" aria-hidden>
+          <div className="ff-lib-wall" />
+          <div className="ff-shelves">
+            {SHELVES.map((row, i) => (
+              <div key={i} className="ff-shelf">
+                {row.map((b, j) => (
+                  <span
+                    key={j}
+                    className={`ff-spine ${b.bands ? 'bands' : ''} ${b.label ? 'label' : ''}`}
+                    style={{ width: b.w, height: `${b.h}%`, backgroundColor: b.color }}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+          <div className="ff-lib-lamp ff-ambient" />
+          <div className="ff-lib-ledge" />
+          <div className="ff-lib-book">
+            <div className="ff-lib-pages" />
+            <div className="ff-lib-page ff-ambient" />
+            <div className="ff-lib-cover ff-leather">
+              <span>පොත්</span>
+            </div>
+          </div>
+          <div className="ff-motes ff-ambient">
+            {Array.from({ length: 9 }, (_, i) => (
+              <i key={i} />
+            ))}
+          </div>
+        </div>
+        <a
+          href="/library"
+          onClick={click('library')}
+          className="ff-world-link"
+          aria-label="Enter Library: Sinhala and English books"
+          aria-keyshortcuts="L"
+        />
+        <div className="ff-world-text text-[#2a1a0e]">
+          <p className="ff-kicker text-[#8a5a2e]">Library · පුස්තකාලය</p>
+          <h2 className="ff-title font-display">සිංහල සහ ඉංග්‍රීසි පොත්</h2>
+          <p className="ff-sub text-[#5b3a21]">
+            Sinhala &amp; English books — cream pages, black ink, turning paper.
+          </p>
+          <span className="ff-cta border-[#5b3a21]/50 text-[#3a2414]">Enter Library</span>
+          {resume?.library && (
+            <a
+              href={resume.library.to}
+              onClick={click('library', resume.library.to)}
+              className="ff-resume ff-resume-light"
+            >
+              <span>Continue reading</span> {resume.library.label}
+            </a>
+          )}
+        </div>
+      </section>
+
+      <MotionToggle />
     </main>
   );
+}
+
+const MOTION_LABELS: Record<MotionPref, string> = { system: 'Auto', full: 'On', off: 'Off' };
+
+function MotionToggle() {
+  const { motion, setMotion } = useMotionPref();
+  return (
+    <div className="ff-motion" role="group" aria-label="Animations">
+      <span>Animations</span>
+      {(Object.keys(MOTION_LABELS) as MotionPref[]).map((m) => (
+        <button
+          key={m}
+          type="button"
+          aria-pressed={motion === m}
+          onClick={() => setMotion(m)}
+          title={m === 'system' ? "Follow the system's reduce-motion setting" : undefined}
+        >
+          {MOTION_LABELS[m]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The most recent unfinished book and video, for the "continue" shortcuts. */
+function useResume() {
+  return useLiveQuery(async () => {
+    const [progress, watch] = await Promise.all([
+      db.progress.orderBy('updatedAt').reverse().limit(10).toArray(),
+      db.watchProgress.orderBy('updatedAt').reverse().limit(20).toArray(),
+    ]);
+    const p = progress.find((r) => r.percent < 0.98);
+    const book = p && (await db.books.get(p.bookId));
+    const w = watch.find((r) => !r.finished && r.position > 30);
+    return {
+      library:
+        book && p
+          ? { to: readPath(book.id), label: `${book.title} · ${Math.round(p.percent * 100)}%` }
+          : undefined,
+      cinema: w
+        ? {
+            to: watchPath(w.type, w.tmdbId, w.season, w.episode),
+            label: `${w.title}${w.season !== undefined ? ` · S${w.season} E${w.episode}` : ''} · ${formatTime(w.position)}`,
+          }
+        : undefined,
+    };
+  }, []);
 }

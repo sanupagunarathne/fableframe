@@ -5,7 +5,7 @@ immersive, physical-book reader. Runs on your own computer at `localhost`: no
 accounts, no database server, no paid services.
 
 **Status:** Phase 0 feasibility tests done (see [docs/phase0-feasibility.md](docs/phase0-feasibility.md)),
-the **core book reader (Phase 2)**, the **library dashboard (Phase 3)** and the **cinema (Phase 4)** working:
+the **core book reader (Phase 2)**, the **library dashboard (Phase 3)**, the **cinema (Phase 4)** and the **artistic entrance (Phase 5)** working:
 
 - Import your own **PDF** (text or scanned) and **EPUB** files — drag and drop.
 - **Sinhala OCR** (Tesseract, runs locally) for scanned pages, legacy-font pages
@@ -56,7 +56,19 @@ the **core book reader (Phase 2)**, the **library dashboard (Phase 3)** and the 
     can't support are hidden; audio and subtitle languages are only shown when
     the source states them.
 
-The animated entrance (Phase 5) is still a placeholder.
+- **Entrance (Phase 5):** two worlds side by side, a theatre stage (velvet
+  curtains, projector beam, film grain) and a lamp-lit bookshelf with a
+  hardcover that opens when you point at it. Entering the cinema opens the
+  curtains; entering the library opens the book and turns its page. The
+  destination loads during the animation, any click or key skips it, and
+  **Animations: Auto / On / Off** (Auto follows the system's reduce-motion
+  setting) is on the entrance. Shortcuts: <kbd>C</kbd> cinema, <kbd>L</kbd>
+  library. "Continue reading / watching" shortcuts appear when you have
+  something in progress.
+- **Cinema ⇄ Library switch** (bottom left, with a home button to the
+  entrance): each environment remembers the page and scroll position you
+  left (for the browser session), so switching back returns you there,
+  including into the open book.
 
 ## Run it
 
