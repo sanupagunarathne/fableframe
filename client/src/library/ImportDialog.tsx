@@ -92,7 +92,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     >
       <div className="max-h-[90vh] w-full max-w-xl overflow-auto rounded-2xl bg-[#f7efdd] p-6 text-[#2a1d12] shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-2xl">Import a book · පොතක් එක් කරන්න</h2>
+          <h2 className="font-display text-2xl">Import a book</h2>
           {stage.kind !== 'working' && (
             <button className="rounded-full px-2 text-xl" aria-label="Close" onClick={onClose}>
               ×
@@ -140,7 +140,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                   onChange={(e) => setLanguage(e.target.value as typeof language)}
                   className="rounded-lg border border-[#8a5a2e]/30 bg-white/70 px-2 py-1.5"
                 >
-                  <option value="si">සිංහල — Sinhala</option>
+                  <option value="si">Sinhala</option>
                   <option value="en">English</option>
                   <option value="mixed">Sinhala + English</option>
                 </select>

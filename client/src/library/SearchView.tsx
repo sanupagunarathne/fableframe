@@ -2,22 +2,23 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { categoryById, CATEGORIES } from '@shared/categories.ts';
 import type { SearchField, SearchResponse } from '@shared/providers.ts';
+import { parseBookQuery } from '@shared/intent.ts';
 import { browseCategory, searchBooks } from '../api.ts';
 import { BookCard, BookGrid } from './BookCard.tsx';
 import { entryFromRemote, remoteKey, useLibraryData } from './data.ts';
 import { readableLabel, sourceName, useLibraryUi } from './ui.ts';
 
-const FIELDS: { id: SearchField; si: string; en: string }[] = [
-  { id: 'any', si: 'සියල්ල', en: 'Anything' },
-  { id: 'title', si: 'මාතෘකාව', en: 'Title' },
-  { id: 'author', si: 'කතුවරයා', en: 'Author' },
-  { id: 'subject', si: 'විෂයය', en: 'Subject' },
-  { id: 'isbn', si: 'ISBN', en: 'ISBN' },
+const FIELDS: { id: SearchField; en: string }[] = [
+  { id: 'any', en: 'Anything' },
+  { id: 'title', en: 'Title' },
+  { id: 'author', en: 'Author' },
+  { id: 'subject', en: 'Subject' },
+  { id: 'isbn', en: 'ISBN' },
 ];
 const LANGS = [
-  { id: 'si', label: 'සිංහල' },
+  { id: 'si', label: 'Sinhala' },
   { id: 'en', label: 'English' },
-  { id: 'all', label: 'All · සියල්ල' },
+  { id: 'all', label: 'All' },
 ] as const;
 
 type Lang = (typeof LANGS)[number]['id'];
@@ -30,8 +31,12 @@ export function SearchView() {
   const [params, setParams] = useSearchParams();
   const q = params.get('q')?.trim() ?? '';
   const lang = (LANGS.some((l) => l.id === params.get('lang')) ? params.get('lang') : 'si') as Lang;
-  const by = (FIELDS.some((f) => f.id === params.get('by')) ? params.get('by') : 'any') as SearchField;
-  const requestKey = category ? `cat:${category.id}` : `q:${q}:${lang}:${by}`;
+  const askedBy = (FIELDS.some((f) => f.id === params.get('by')) ? params.get('by') : 'any') as SearchField;
+  // "novels by Martin Wickramasinghe" → an author search for "Martin Wickramasinghe".
+  const understood = askedBy === 'any' ? parseBookQuery(q) : { q };
+  const query = understood.q || q;
+  const by: SearchField = understood.by ?? askedBy;
+  const requestKey = category ? `cat:${category.id}` : `q:${query}:${lang}:${by}`;
 
   const [state, setState] = useState<State>({ key: '' });
   const [readableOnly, setReadableOnly] = useState(false);
@@ -42,13 +47,13 @@ export function SearchView() {
   useEffect(() => {
     if (!category && !q) return;
     const ctrl = new AbortController();
-    const request = category ? browseCategory(category.id) : searchBooks(q, lang, by);
+    const request = category ? browseCategory(category.id) : searchBooks(query, lang, by);
     request.then(
       (res) => !ctrl.signal.aborted && setState({ key: requestKey, data: res }),
       (err: Error) => !ctrl.signal.aborted && setState({ key: requestKey, error: err.message }),
     );
     return () => ctrl.abort();
-  }, [category, q, lang, by, requestKey]);
+  }, [category, q, query, lang, by, requestKey]);
 
   const current = state.key === requestKey ? state : undefined;
   const loading = (category || q) && !current;
@@ -74,34 +79,31 @@ export function SearchView() {
       {category ? (
         <header>
           <div className="text-xs tracking-wider text-[#5b3a21]/70 uppercase">
-            {category.lang === 'si' ? 'සිංහල පොත් · Category' : 'English Books · Category'}
+            {category.lang === 'si' ? 'Sinhala Books · Category' : 'English Books · Category'}
           </div>
-          <h1 className="font-display text-3xl text-[#2a1a0e] md:text-4xl" lang="si">
-            {category.si}
-          </h1>
-          <p className="mt-1 text-sm text-[#5b3a21]/80">
-            {category.en} — searched live in the connected sources (
-            {category.queries.map((x) => `“${x.q}”`).join(', ')}).
-          </p>
+          <h1 className="font-display text-3xl text-[#2a1a0e] md:text-4xl">{category.en}</h1>
+          <p className="mt-1 text-sm text-[#5b3a21]/80">Searched live in the connected sources.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {CATEGORIES.filter((c) => c.lang === category.lang && c.id !== category.id).map((c) => (
               <Link
                 key={c.id}
                 to={`/library/category/${c.id}`}
                 className="rounded-full bg-[#5b3a21]/8 px-3 py-1 text-sm text-[#5b3a21] hover:bg-[#5b3a21]/15"
-                lang="si"
               >
-                {c.si}
+                {c.en}
               </Link>
             ))}
           </div>
         </header>
       ) : (
         <header>
-          <h1 className="font-display text-3xl text-[#2a1a0e] md:text-4xl">
-            {q ? <>“{q}”</> : 'Search · සොයන්න'}
-          </h1>
-          <SearchForm q={q} lang={lang} by={by} onSubmit={(next) => setParams(next)} />
+          <h1 className="font-display text-3xl text-[#2a1a0e] md:text-4xl">{q ? <>“{q}”</> : 'Search'}</h1>
+          <SearchForm q={q} lang={lang} by={askedBy} onSubmit={(next) => setParams(next)} />
+          {understood.by && (
+            <p className="mt-2 text-xs text-[#5b3a21]/75">
+              Searching by {understood.by} for “{query}”.
+            </p>
+          )}
           {current?.data?.variants?.length ? (
             <p className="mt-2 text-xs text-[#5b3a21]/75">
               Also searched as {current.data.variants.map((v) => `“${v}”`).join(' and ')} — catalogues often
@@ -166,7 +168,7 @@ export function SearchView() {
 
       <section className="mt-8">
         {loading ? (
-          <p className="animate-pulse text-[#5b3a21]/80">Searching the libraries… · සොයමින්…</p>
+          <p className="animate-pulse text-[#5b3a21]/80">Searching the libraries…</p>
         ) : current?.error ? (
           <p className="rounded-lg bg-red-100 p-3 text-sm text-red-900">{current.error}</p>
         ) : !category && !q ? null : results.length === 0 ? (
@@ -175,7 +177,7 @@ export function SearchView() {
             {current?.data?.providers.some((p) => !p.ok) && (
               <p className="mt-2 text-sm">Some sources were unavailable; try again later.</p>
             )}
-            {by !== 'any' && !category && (
+            {askedBy !== 'any' && !category && (
               <button className="mt-2 text-sm underline" onClick={() => setParam('by', 'any')}>
                 Search everything instead of only “{FIELDS.find((f) => f.id === by)?.en}”
               </button>
@@ -254,7 +256,7 @@ export function SearchForm({
       >
         {FIELDS.map((f) => (
           <option key={f.id} value={f.id}>
-            {f.si} · {f.en}
+            {f.en}
           </option>
         ))}
       </select>
@@ -262,7 +264,7 @@ export function SearchForm({
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={
-          lang === 'en' ? 'Title, author or ISBN…' : 'මාතෘකාව, කතුවරයා හෝ ISBN… (සිංහලෙන් හෝ English අකුරින්)'
+          lang === 'en' ? 'Title, author or ISBN…' : 'Title, author or ISBN, in Sinhala or English letters…'
         }
         className="min-w-[10rem] flex-1 rounded-full border border-[#5b3a21]/25 bg-white/70 px-5 py-2.5 text-base shadow-inner outline-none focus:border-[#8a5a2e]"
         aria-label="Search books"

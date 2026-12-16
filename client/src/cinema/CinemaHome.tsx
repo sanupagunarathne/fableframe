@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { CINEMA_LANGUAGES, type MediaSummary } from '@shared/cinema.ts';
 import { cinemaApi, useLoad } from './api.ts';
 import { ErrorNote, ListButton, PosterCard, Row, RowItem } from './Cards.tsx';
-import { formatTime, titlePath, useCinemaData, watchPath, year } from './data.ts';
+import { formatTime, seedsOf, titlePath, useCinemaData, watchPath, year } from './data.ts';
 
 export function CinemaHome() {
   const home = useLoad('home', cinemaApi.home);
@@ -53,6 +53,8 @@ export function CinemaHome() {
           ))}
         </Row>
       )}
+
+      {data && <ForYouRow seeds={seedsOf(data)} />}
 
       {home.data?.sections.map((s, i) => (
         <SectionRow key={s.id} section={s} insertLanguages={i === 1} />
@@ -170,5 +172,27 @@ function Hero({ item }: { item: MediaSummary }) {
         </div>
       </div>
     </section>
+  );
+}
+
+/** Top recommendations from your history, when there is any. */
+function ForYouRow({ seeds }: { seeds: string }) {
+  const { data } = useLoad(seeds ? `fy:${seeds}` : null, () => cinemaApi.forYou(seeds));
+  if (!data?.recommendations.length) return null;
+  return (
+    <Row
+      title="Recommended for you"
+      action={
+        <Link to="/cinema/for-you" className="text-sm text-white/60 hover:text-white">
+          More for you →
+        </Link>
+      }
+    >
+      {data.recommendations.slice(0, 20).map(({ media }) => (
+        <RowItem key={`${media.type}${media.id}`}>
+          <PosterCard item={media} />
+        </RowItem>
+      ))}
+    </Row>
   );
 }

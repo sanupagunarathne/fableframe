@@ -88,6 +88,27 @@ export interface MediaDetails extends MediaSummary {
   numberOfEpisodes?: number;
   lastAirDate?: string;
   nextEpisode?: EpisodeSummary;
+  /** Written source, when TMDB credits one (crew "Novel", "Book"…) or tags it "based on …". */
+  basedOn?: BasedOn;
+}
+
+export interface BasedOn {
+  /** Writers of the source, as credited by TMDB. */
+  authors: Person[];
+  /** e.g. "Novel", "Short Story", or the keyword ("based on novel or book"). */
+  kinds: string[];
+}
+
+/** A screen adaptation found for a book. */
+export interface Adaptation {
+  media: MediaSummary;
+  /**
+   * confirmed: TMDB credits the book's author as the source writer;
+   * likely: same title and TMDB says it is based on a book (by someone else or unnamed);
+   * possible: same title only.
+   */
+  confidence: 'confirmed' | 'likely' | 'possible';
+  basis: string;
 }
 
 export interface SeasonSummary {
@@ -128,6 +149,27 @@ export interface CatalogPage {
 
 export interface CinemaHome {
   sections: { id: string; title: string; type: MediaType; items: MediaSummary[]; error?: string }[];
+}
+
+/** What you have done with a title, sent to build "For you" (from local history and lists). */
+export type SeedRole = 'favorite' | 'finished' | 'watching' | 'watchlist';
+export interface Seed {
+  type: MediaType;
+  id: number;
+  role: SeedRole;
+}
+
+export interface ForYou {
+  /** Next episodes of series you watch or follow, soonest first. */
+  nextEpisodes: { media: MediaSummary; episode: EpisodeSummary }[];
+  /** Titles on your watchlist that are not released yet. */
+  watchlistUpcoming: MediaSummary[];
+  /** Upcoming movies in the languages you watch most. */
+  upcoming: { language: string; items: MediaSummary[] }[];
+  /** Recommended titles, with the title that led to each. */
+  recommendations: { media: MediaSummary; because: string }[];
+  /** Languages and genres inferred from your history (shown so you can see why). */
+  profile: { languages: string[]; genres: { id: number; name: string }[] };
 }
 
 // ---------------------------------------------------------------------------

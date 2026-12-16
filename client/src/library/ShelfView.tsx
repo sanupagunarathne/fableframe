@@ -14,20 +14,19 @@ import {
   type LibraryData,
 } from './data.ts';
 import { ListRowCard } from './Home.tsx';
-import { useLibraryUi } from './ui.ts';
+import { useLibraryUi, textLang } from './ui.ts';
 
 const SHELVES = {
-  reading: { si: 'දැන් කියවන', en: 'Continue Reading', empty: 'Books you start reading appear here.' },
-  favorite: { si: 'ප්‍රියතම', en: 'Favorites', empty: 'Tap the heart on any book to keep it here.' },
+  reading: { en: 'Continue Reading', empty: 'Books you start reading appear here.' },
+  favorite: { en: 'Favorites', empty: 'Tap the heart on any book to keep it here.' },
   want: {
-    si: 'කියවීමට',
     en: 'Want to Read',
     empty: 'Use “Want to read” in a book’s details to plan your next books.',
   },
-  finished: { si: 'කියවා අවසන්', en: 'Finished', empty: 'Books you finish appear here.' },
-  imported: { si: 'මගේ පොත්', en: 'My Book Collection', empty: 'PDF and EPUB files you import appear here.' },
-  recent: { si: 'අලුතින් එක් කළ', en: 'Recently Added', empty: 'No books on this computer yet.' },
-  bookmarks: { si: 'පිටු සලකුණු', en: 'Bookmarks', empty: 'Bookmarks you add in the reader appear here.' },
+  finished: { en: 'Finished', empty: 'Books you finish appear here.' },
+  imported: { en: 'My Book Collection', empty: 'PDF and EPUB files you import appear here.' },
+  recent: { en: 'Recently Added', empty: 'No books on this computer yet.' },
+  bookmarks: { en: 'Bookmarks', empty: 'Bookmarks you add in the reader appear here.' },
 } as const;
 type ShelfId = keyof typeof SHELVES;
 
@@ -43,9 +42,7 @@ export function ShelfView() {
 
   return (
     <div className="pt-8">
-      <h1 className="font-display text-3xl text-[#2a1a0e] md:text-4xl">
-        <span lang="si">{shelf.si}</span> <span className="text-xl text-[#5b3a21]/60">· {shelf.en}</span>
-      </h1>
+      <h1 className="font-display text-3xl text-[#2a1a0e] md:text-4xl">{shelf.en}</h1>
       {list !== 'bookmarks' && (
         <div
           role="group"
@@ -59,7 +56,7 @@ export function ShelfView() {
               onClick={() => setLang(l)}
               className={`rounded-full px-3 py-1 ${lang === l ? 'bg-[#3a2414] text-amber-50' : 'hover:bg-[#5b3a21]/10'}`}
             >
-              {l === 'all' ? 'All · සියල්ල' : l === 'si' ? 'සිංහල' : 'English'}
+              {l === 'all' ? 'All' : l === 'si' ? 'Sinhala' : 'English'}
             </button>
           ))}
         </div>
@@ -171,7 +168,7 @@ function Bookmarks({ data, empty }: { data: LibraryData; empty: string }) {
         const book = data.booksById.get(bookId)!;
         return (
           <section key={bookId}>
-            <h2 className="font-display text-xl" lang={book.language === 'si' ? 'si' : undefined}>
+            <h2 className="font-display text-xl" lang={textLang(book.title)}>
               {book.title}
             </h2>
             <ul className="mt-2 grid gap-1.5">

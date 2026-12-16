@@ -21,6 +21,8 @@ interface Props {
   tracks: PlayerTrack[];
   startAt?: number;
   onProgress: (position: number, duration: number) => void;
+  /** Called with seconds of actual playback (for watching statistics). */
+  onWatchTime?: (seconds: number) => void;
   onEnded?: () => void;
   /** Rendered over the video when playback ends (e.g. next episode). */
   endOverlay?: React.ReactNode;
@@ -48,6 +50,7 @@ export function Player({
   tracks,
   startAt,
   onProgress,
+  onWatchTime,
   onEnded,
   endOverlay,
   theater,
@@ -97,6 +100,19 @@ export function Player({
     },
     [onProgress],
   );
+
+  // Count real watching time: every 15 s while the video plays in a visible tab.
+  const watchTime = useRef(onWatchTime);
+  useEffect(() => {
+    watchTime.current = onWatchTime;
+  }, [onWatchTime]);
+  useEffect(() => {
+    const id = setInterval(() => {
+      const el = video.current;
+      if (el && !el.paused && !el.ended && document.visibilityState === 'visible') watchTime.current?.(15);
+    }, 15000);
+    return () => clearInterval(id);
+  }, []);
 
   // Save on unmount and when the tab is hidden or closed.
   useEffect(() => {

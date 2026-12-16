@@ -30,11 +30,9 @@ export function AuthorsView() {
 
   return (
     <div className="pt-8">
-      <h1 className="font-display text-3xl text-[#2a1a0e] md:text-4xl">
-        <span lang="si">කතුවරුන්</span> <span className="text-xl text-[#5b3a21]/60">· Authors</span>
-      </h1>
+      <h1 className="font-display text-3xl text-[#2a1a0e] md:text-4xl">Authors</h1>
 
-      <Section title="සිංහල ලේඛකයෝ · Sinhala authors">
+      <Section title="Sinhala authors">
         <p className="-mt-2 mb-4 max-w-2xl text-sm text-[#5b3a21]/80">
           Opens an author search in the connected sources. Library catalogues mostly list these books under
           English-letter names, so the search uses those.
@@ -56,7 +54,7 @@ export function AuthorsView() {
         </ul>
       </Section>
 
-      <Section title="ඔබේ පොත්වල කතුවරුන් · Authors in your library">
+      <Section title="Authors in your library">
         {yours.length ? (
           <ul className="flex flex-wrap gap-2">
             {yours.map((a) => (

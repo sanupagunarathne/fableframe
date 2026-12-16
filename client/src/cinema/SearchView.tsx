@@ -1,4 +1,5 @@
-import { useSearchParams } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
+import { isFilterOnly, parseCinemaQuery } from '@shared/intent.ts';
 import { cinemaApi } from './api.ts';
 import { Results } from './BrowseView.tsx';
 
@@ -7,6 +8,17 @@ export function CinemaSearch() {
   const q = params.get('q')?.trim() ?? '';
   const type = (['movie', 'tv'].includes(params.get('type') ?? '') ? params.get('type') : 'multi') as
     'multi' | 'movie' | 'tv';
+  // "sinhala drama movies from the 90s": open the catalogue with those filters instead of a title search.
+  const intent = parseCinemaQuery(q);
+  if (q && !params.get('plain') && isFilterOnly(intent)) {
+    const p = new URLSearchParams({ asked: q });
+    if (intent.langs.length) p.set('langs', intent.langs.join(','));
+    if (intent.genres.length) p.set('genres', intent.genres.join(','));
+    if (intent.sort) p.set('sort', intent.sort);
+    if (intent.from) p.set('from', String(intent.from));
+    if (intent.to) p.set('to', String(intent.to));
+    return <Navigate replace to={`/cinema/${intent.type === 'tv' ? 'tv' : 'movies'}?${p}`} />;
+  }
   return (
     <div className="px-4 pt-6 md:px-10">
       <h1 className="text-3xl font-bold tracking-tight">{q ? `“${q}”` : 'Search'}</h1>

@@ -10,7 +10,7 @@ import {
   type StreamSource,
 } from '@shared/cinema.ts';
 import { srtToVtt } from '@shared/subtitles.ts';
-import { db, type MediaFileRow } from '../db/db.ts';
+import { db, logActivity, type MediaFileRow } from '../db/db.ts';
 import { cinemaApi, useLoad } from './api.ts';
 import { ErrorNote } from './Cards.tsx';
 import { formatTime, isFinished, titlePath, watchPath } from './data.ts';
@@ -289,6 +289,13 @@ function Watch({
             tracks={playerTracks}
             startAt={startAt}
             onProgress={onProgress}
+            onWatchTime={(s) =>
+              void logActivity('watch', mediaKey(d.type, d.id), s, {
+                title: d.title,
+                language: d.originalLanguage,
+                detail: isEpisode ? `S${season} E${episode}` : undefined,
+              })
+            }
             theater={theater}
             onTheater={() => setTheater((t) => !t)}
             endOverlay={

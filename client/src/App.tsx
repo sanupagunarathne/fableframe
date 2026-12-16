@@ -5,6 +5,9 @@ import { TransitionLayer } from './world/TransitionLayer.tsx';
 import { BrowseView } from './cinema/BrowseView.tsx';
 import { CinemaHome } from './cinema/CinemaHome.tsx';
 import { CinemaLayout } from './cinema/CinemaLayout.tsx';
+import { CinemaStatsView } from './cinema/StatsView.tsx';
+import { LibraryStatsView } from './library/StatsView.tsx';
+import { ForYouView } from './cinema/ForYouView.tsx';
 import { CinemaListView } from './cinema/ListView.tsx';
 import { CinemaSearch } from './cinema/SearchView.tsx';
 import { TitleView } from './cinema/TitleView.tsx';
@@ -33,6 +36,7 @@ export function App() {
           <Route path="authors" element={<AuthorsView />} />
           <Route path="shelf/:list" element={<ShelfView />} />
           <Route path="wattpad" element={<WattpadView />} />
+          <Route path="stats" element={<LibraryStatsView />} />
         </Route>
         <Route
           path="/library/read/:bookId"
@@ -57,6 +61,8 @@ export function App() {
           <Route path="tv/:id" element={<TitleView type="tv" key="tv" />} />
           <Route path="watch/:type/:id" element={<WatchView />} />
           <Route path="list/:list" element={<CinemaListView />} />
+          <Route path="for-you" element={<ForYouView />} />
+          <Route path="stats" element={<CinemaStatsView />} />
         </Route>
         <Route path="*" element={<Entrance />} />
       </Routes>

@@ -1,4 +1,5 @@
 import type {
+  BasedOn,
   CatalogPage,
   EpisodeSummary,
   Genre,
@@ -135,6 +136,8 @@ interface RawDetails extends RawItem {
   next_episode_to_air?: RawEpisode | null;
   external_ids?: { imdb_id?: string | null };
   credits?: { cast?: RawPerson[]; crew?: RawPerson[] };
+  /** Movies use `keywords`, series use `results`. */
+  keywords?: { keywords?: { id: number; name: string }[]; results?: { id: number; name: string }[] };
   videos?: { results?: (Video & { iso_639_1?: string })[] };
   similar?: RawPage;
   recommendations?: RawPage;
@@ -247,6 +250,25 @@ export function toDetails(r: RawDetails, type: MediaType): MediaDetails {
     numberOfEpisodes: r.number_of_episodes,
     lastAirDate: r.last_air_date,
     nextEpisode: r.next_episode_to_air ? toEpisode(r.next_episode_to_air) : undefined,
+    basedOn: basedOn(r),
+  };
+}
+
+/** Crew jobs TMDB uses for the writer of a written source. */
+const SOURCE_JOBS = new Set(['Novel', 'Book', 'Short Story', 'Author', 'Novella', 'Graphic Novel']);
+const SOURCE_KEYWORD =
+  /^based on (novel or book|short story|stories|novella|poem|young adult novel|children's book|memoir or autobiography|manuscript|essay)$/i;
+
+function basedOn(r: RawDetails): BasedOn | undefined {
+  const crew = (r.credits?.crew ?? []).filter((c) => c.job && SOURCE_JOBS.has(c.job));
+  const keywords = [...(r.keywords?.keywords ?? []), ...(r.keywords?.results ?? [])]
+    .map((k) => k.name)
+    .filter((k) => SOURCE_KEYWORD.test(k));
+  if (!crew.length && !keywords.length) return undefined;
+  const seen = new Set<number>();
+  return {
+    authors: crew.filter((c) => !seen.has(c.id) && seen.add(c.id)).map((c) => person(c, c.job)),
+    kinds: [...new Set([...crew.map((c) => c.job!), ...keywords])],
   };
 }
 
@@ -254,7 +276,7 @@ export function toDetails(r: RawDetails, type: MediaType): MediaDetails {
 // API calls
 
 export async function details(type: MediaType, id: number): Promise<MediaDetails> {
-  const append = ['credits', 'videos', 'similar', 'recommendations', 'watch/providers'];
+  const append = ['credits', 'videos', 'similar', 'recommendations', 'watch/providers', 'keywords'];
   if (type === 'tv') append.push('external_ids');
   const raw = await tmdb<RawDetails>(
     `/${type}/${id}`,

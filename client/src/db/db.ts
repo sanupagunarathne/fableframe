@@ -113,6 +113,21 @@ export interface MediaFileRow {
   updatedAt: number;
 }
 
+/** Time spent reading or watching, per local day and item (for statistics). */
+export type ActivityKind = 'read' | 'watch';
+export interface ActivityRow {
+  /** Local date, YYYY-MM-DD. */
+  day: string;
+  kind: ActivityKind;
+  /** Book id, or media key ("movie:653"). */
+  key: string;
+  seconds: number;
+  title: string;
+  language?: string;
+  /** Series episode label, when watching a series. */
+  detail?: string;
+}
+
 export const db = new Dexie('fableframe') as Dexie & {
   books: EntityTable<BookRecord, 'id'>;
   chapters: EntityTable<ChapterRow, 'bookId'>;
@@ -125,6 +140,7 @@ export const db = new Dexie('fableframe') as Dexie & {
   watchProgress: EntityTable<WatchProgressRow, 'key'>;
   cinemaLists: Table<CinemaListRow, [CinemaListId, string]>;
   mediaFiles: EntityTable<MediaFileRow, 'key'>;
+  activity: Table<ActivityRow, [string, ActivityKind, string]>;
 };
 
 db.version(1).stores({
@@ -142,6 +158,26 @@ db.version(3).stores({
   cinemaLists: '[list+key], list, key, addedAt',
   mediaFiles: 'key',
 });
+
+db.version(4).stores({ activity: '[day+kind+key], day, kind' });
+
+export const localDay = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Adds time to today's row for this item. */
+export async function logActivity(
+  kind: ActivityKind,
+  key: string,
+  seconds: number,
+  meta: Omit<ActivityRow, 'day' | 'kind' | 'key' | 'seconds'>,
+) {
+  if (!(seconds > 0)) return;
+  const day = localDay();
+  await db.transaction('rw', db.activity, async () => {
+    const row = await db.activity.get([day, kind, key]);
+    await db.activity.put({ ...meta, ...row, day, kind, key, seconds: (row?.seconds ?? 0) + seconds });
+  });
+}
 
 export async function loadChapter(bookId: string, index: number): Promise<Chapter> {
   const row = await db.chapters.get([bookId, index] as unknown as string);

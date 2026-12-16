@@ -1,9 +1,12 @@
+import { forYou } from '../cinema/foryou.ts';
+import { findAdaptations } from '../cinema/adaptations.ts';
 import { Router, type Response } from 'express';
 import type {
   CatalogPage,
   CinemaHome,
   MediaSummary,
   MediaType,
+  SeedRole,
   StreamQuery,
   StreamResponse,
 } from '../../../shared/cinema.ts';
@@ -110,12 +113,19 @@ cinemaRouter.get('/discover/:type', async (req, res) => {
   const page = intParam(req.query.page) ?? 1;
   const today = new Date().toISOString().slice(0, 10);
   const dateKey = type === 'movie' ? 'primary_release_date.lte' : 'first_air_date.lte';
+  const from = intParam(req.query.from, 1880, 2100);
+  const to = intParam(req.query.to, 1880, 2100);
+  const dateField = type === 'movie' ? 'primary_release_date' : 'first_air_date';
+  const latest = [sort === 'newest' ? today : undefined, to && to >= 1880 ? `${to}-12-31` : undefined]
+    .filter((x): x is string => !!x)
+    .sort()[0];
   const base = {
     sort_by: SORTS[sort][type],
     // Genres: "|" means any of them.
     with_genres: genres.join('|') || undefined,
     page,
-    ...(sort === 'newest' ? { [dateKey]: today } : {}),
+    ...(latest ? { [dateKey]: latest } : {}),
+    ...(from && from >= 1880 ? { [`${dateField}.gte`]: `${from}-01-01` } : {}),
     // Avoid titles rated by a handful of votes; smaller cinemas get a lower bar.
     ...(sort === 'rating' ? { 'vote_count.gte': langs.length ? 10 : 200 } : {}),
   };
@@ -162,6 +172,40 @@ cinemaRouter.get('/search', async (req, res) => {
         type === 'multi' ? undefined : (type as MediaType),
       ),
     );
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+/** Release radar and recommendations: ?seeds=movie:653:favorite,tv:1396:watching */
+cinemaRouter.get('/for-you', async (req, res) => {
+  const roles = new Set(['favorite', 'finished', 'watching', 'watchlist']);
+  const seeds = String(req.query.seeds ?? '')
+    .split(',')
+    .map((x) => x.split(':'))
+    .filter(([t, id, r]) => isType(t ?? '') && /^\d{1,9}$/.test(id ?? '') && roles.has(r ?? ''))
+    .slice(0, 60)
+    .map(([t, id, r]) => ({ type: t as MediaType, id: Number(id), role: r as SeedRole }));
+  try {
+    res.json(await forYou(seeds));
+  } catch (err) {
+    fail(res, err);
+  }
+});
+
+/** Screen adaptations of a book: ?title=…&authors=a|b */
+cinemaRouter.get('/adaptations', async (req, res) => {
+  const title = String(req.query.title ?? '')
+    .trim()
+    .slice(0, 200);
+  const authors = String(req.query.authors ?? '')
+    .split('|')
+    .map((a) => a.trim().slice(0, 120))
+    .filter(Boolean)
+    .slice(0, 5);
+  if (!title) return res.status(400).json({ error: 'Missing title' });
+  try {
+    res.json({ items: await findAdaptations(title, authors) });
   } catch (err) {
     fail(res, err);
   }

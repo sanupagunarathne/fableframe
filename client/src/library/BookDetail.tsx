@@ -1,3 +1,4 @@
+import { OnScreen } from './OnScreen.tsx';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { BookRecord } from '@shared/book.ts';
@@ -25,6 +26,7 @@ import {
   readableLabel,
   sourceName,
   type DetailTarget,
+  textLang,
 } from './ui.ts';
 
 /** Side panel with a book's details, its sources and personal-list actions. */
@@ -83,7 +85,7 @@ function Header({
       <div className="w-36">
         <Cover cover={cover} title={title} author={authors[0]} />
       </div>
-      <h2 className="mt-4 font-display text-2xl leading-tight" lang={language === 'si' ? 'si' : undefined}>
+      <h2 className="mt-4 font-display text-2xl leading-tight" lang={textLang(title)}>
         {title}
       </h2>
       <p className="mt-1 text-sm text-[#5b3a21]">
@@ -111,9 +113,9 @@ function Header({
   );
 }
 
-const LISTS: { id: Exclude<ListId, 'wattpad'>; si: string; en: string }[] = [
-  { id: 'want', si: 'කියවීමට', en: 'Want to read' },
-  { id: 'finished', si: 'කියවා අවසන්', en: 'Finished' },
+const LISTS: { id: Exclude<ListId, 'wattpad'>; en: string }[] = [
+  { id: 'want', en: 'Want to read' },
+  { id: 'finished', en: 'Finished' },
 ];
 
 function ListButtons({ entry, data }: { entry: ListEntry; data: LibraryData }) {
@@ -138,7 +140,7 @@ function ListButtons({ entry, data }: { entry: ListEntry; data: LibraryData }) {
             className={`rounded-full border px-3 py-1.5 ${on ? 'border-[#3a2414] bg-[#3a2414] text-amber-50' : 'border-[#5b3a21]/25 hover:bg-[#5b3a21]/10'}`}
           >
             {on ? '✓ ' : ''}
-            <span lang="si">{l.si}</span> · {l.en}
+            {l.en}
           </button>
         );
       })}
@@ -237,9 +239,9 @@ function RemoteDetail({
               ? state.msg
               : local
                 ? data.progress.has(local.id)
-                  ? 'Continue reading · දිගටම කියවන්න'
+                  ? 'Continue reading'
                   : 'Open in the reader'
-                : 'Open in the reader · කියවන්න'}
+                : 'Open in the reader'}
           </button>
         ) : (
           <p className="rounded-lg bg-[#5b3a21]/10 p-3 text-sm">
@@ -276,7 +278,9 @@ function RemoteDetail({
       {description && <p className="mt-4 text-sm leading-relaxed whitespace-pre-line">{description}</p>}
       {subjects?.length ? <p className="mt-3 text-xs opacity-70">{subjects.join(' · ')}</p> : null}
 
-      <h3 className="mt-6 mb-2 text-sm font-semibold">Sources · මූලාශ්‍ර</h3>
+      <OnScreen title={p.title} authors={p.authors} />
+
+      <h3 className="mt-6 mb-2 text-sm font-semibold">Sources</h3>
       <ul className="grid gap-2 text-sm">
         {book.sources.map((s) => (
           <li key={s.provider + s.providerItemId} className="rounded-lg bg-white/50 p-3">
@@ -327,12 +331,12 @@ function LocalDetail({ book, data, onClose }: { book: BookRecord; data: LibraryD
         onClick={() => navigate(readPath(book.id))}
         className="mt-5 w-full rounded-full bg-[#3a2414] px-5 py-2.5 text-amber-50 hover:bg-[#5b3a21]"
       >
-        {progress ? 'Continue reading · දිගටම කියවන්න' : 'Start reading · කියවන්න'}
+        {progress ? 'Continue reading' : 'Start reading'}
       </button>
       <Facts
         rows={[
           ['Progress', progress ? `${Math.round(progress.percent * 100)}%` : 'Not started'],
-          ['Status', isFinished(data, book.id) ? 'Finished · කියවා අවසන්' : undefined],
+          ['Status', isFinished(data, book.id) ? 'Finished' : undefined],
           ['Bookmarks', marks || undefined],
           ['Original title', book.originalTitle],
           ['Translator', book.translators?.join(', ') || undefined],
@@ -355,6 +359,7 @@ function LocalDetail({ book, data, onClose }: { book: BookRecord; data: LibraryD
         ]}
       />
       {book.description && <p className="mt-4 text-sm leading-relaxed">{book.description}</p>}
+      <OnScreen title={book.title} authors={book.authors} />
       {origin?.url && (
         <a
           href={origin.url}

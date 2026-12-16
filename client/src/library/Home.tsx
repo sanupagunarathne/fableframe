@@ -1,3 +1,4 @@
+import { MoreByAuthors } from './MoreByAuthors.tsx';
 import { Link, useNavigate } from 'react-router-dom';
 import { CATEGORIES, SINHALA_AUTHORS } from '@shared/categories.ts';
 import { BookCard, BookGrid } from './BookCard.tsx';
@@ -30,19 +31,19 @@ export function Home({ lang }: { lang: 'si' | 'en' }) {
 
   return (
     <div className="pt-8">
-      <h1 className="font-display text-4xl text-[#2a1a0e] md:text-5xl" lang={si ? 'si' : 'en'}>
-        {si ? 'සිංහල පොත්' : 'English Books'}
+      <h1 className="font-display text-4xl text-[#2a1a0e] md:text-5xl">
+        {si ? 'Sinhala Books' : 'English Books'}
       </h1>
       <p className="mt-1 text-[#5b3a21]/80">
         {si
-          ? 'සිංහල නවකතා, කෙටිකතා, කාව්‍ය සහ තවත් බොහෝ දේ — Sinhala books from open libraries and your own collection.'
+          ? 'Novels, short stories, poetry and more from open libraries and your own collection.'
           : 'Classics and more from open libraries, plus the books you import.'}
       </p>
       <SearchForm q="" lang={lang} by="any" onSubmit={(params) => navigate(`/library/search?${params}`)} />
 
       {data && <ContinueReading data={data} lang={lang} />}
 
-      <Section title={si ? 'ප්‍රවර්ග · Categories' : 'Categories · ප්‍රවර්ග'}>
+      <Section title="Categories">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {CATEGORIES.filter((c) => c.lang === lang).map((c, i) => (
             <Link
@@ -57,17 +58,14 @@ export function Home({ lang }: { lang: 'si' | 'en' }) {
                   background: ['#6b4423', '#2f4a3a', '#6a2a24', '#2a4560', '#5a4a1f', '#3b2f5a'][i % 6],
                 }}
               />
-              <div className="font-display text-lg leading-tight" lang="si">
-                {c.si}
-              </div>
-              <div className="text-xs text-[#5b3a21]/70">{c.en}</div>
+              <div className="font-display text-lg leading-snug">{c.en}</div>
             </Link>
           ))}
         </div>
       </Section>
 
       {si ? (
-        <Section title="කතුවරුන් · Authors" more={{ to: '/library/authors', label: 'All authors' }}>
+        <Section title="Authors" more={{ to: '/library/authors', label: 'All authors' }}>
           <div className="flex flex-wrap gap-2">
             {SINHALA_AUTHORS.slice(0, 8).map((a) => (
               <Link
@@ -82,7 +80,7 @@ export function Home({ lang }: { lang: 'si' | 'en' }) {
           </div>
         </Section>
       ) : (
-        <Section title="Try · උත්සාහ කරන්න">
+        <Section title="Try">
           <div className="flex flex-wrap gap-2">
             {EN_SHORTCUTS.map((s) => (
               <Link
@@ -101,23 +99,24 @@ export function Home({ lang }: { lang: 'si' | 'en' }) {
         <>
           <ListShelf
             data={data}
-            title={si ? 'ප්‍රියතම · Favorites' : 'Favorites'}
+            title="Favorites"
             list="favorite"
             filter={matches}
             more="/library/shelf/favorite"
           />
           <ListShelf
             data={data}
-            title={si ? 'කියවීමට · Want to read' : 'Want to read'}
+            title="Want to read"
             list="want"
             filter={matches}
             more="/library/shelf/want"
           />
-          <RecentShelf data={data} filter={matches} si={si} />
+          <RecentShelf data={data} filter={matches} />
+          <MoreByAuthors data={data} lang={lang} />
         </>
       )}
 
-      <Section title={si ? 'Wattpad කතා' : 'Wattpad stories'}>
+      <Section title="Wattpad stories">
         <Link
           to="/library/wattpad"
           className="block max-w-2xl rounded-lg border border-[#5b3a21]/15 bg-white/40 p-4 text-sm hover:bg-white/60"
@@ -168,7 +167,7 @@ function ContinueReading({ data, lang }: { data: LibraryData; lang: 'si' | 'en' 
   ].slice(0, 6);
   return (
     <Section
-      title={lang === 'si' ? 'දිගටම කියවන්න · Continue reading' : 'Continue reading'}
+      title="Continue reading"
       more={reading.length > 6 ? { to: '/library/shelf/reading', label: 'All' } : undefined}
     >
       <BookGrid shelf>
@@ -241,21 +240,13 @@ export function ListRowCard({ row, data }: { row: import('../db/db.ts').Collecti
   );
 }
 
-function RecentShelf({
-  data,
-  filter,
-  si,
-}: {
-  data: LibraryData;
-  filter: (l: string) => boolean;
-  si: boolean;
-}) {
+function RecentShelf({ data, filter }: { data: LibraryData; filter: (l: string) => boolean }) {
   const navigate = useNavigate();
   const { openDetail, openImport } = useLibraryUi();
   const books = data.books.filter((b) => filter(b.language)).slice(0, 6);
   return (
     <Section
-      title={si ? 'අලුතින් එක් කළ · Recently added' : 'Recently added'}
+      title="Recently added"
       more={books.length ? { to: '/library/shelf/recent', label: 'All' } : undefined}
     >
       {books.length ? (
@@ -273,7 +264,7 @@ function RecentShelf({
         </BookGrid>
       ) : (
         <p className="max-w-xl text-[#5b3a21]/80">
-          {si ? 'තවම පොත් නැත. ' : 'No books yet. '}
+          No books yet.{' '}
           <button className="underline" onClick={openImport}>
             Import a PDF or EPUB
           </button>{' '}

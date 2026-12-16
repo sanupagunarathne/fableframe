@@ -1,3 +1,4 @@
+import { textLang } from './ui.ts';
 import { useEffect, useState } from 'react';
 import { db } from '../db/db.ts';
 
@@ -45,8 +46,12 @@ export function Cover({
       style={{ background: `linear-gradient(90deg, rgba(0,0,0,.25), transparent 8%), ${color}` }}
     >
       <div className="h-px bg-amber-200/40" />
-      <div className="font-display text-sm leading-snug [overflow-wrap:anywhere]">{title}</div>
-      <div className="text-[10px] tracking-wider text-amber-100/70 uppercase">{author}</div>
+      <div className="font-display text-sm leading-snug [overflow-wrap:anywhere]" lang={textLang(title)}>
+        {title}
+      </div>
+      <div className="text-[10px] tracking-wider text-amber-100/70 uppercase" lang={textLang(author)}>
+        {author}
+      </div>
     </div>
   );
 }

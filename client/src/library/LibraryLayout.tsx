@@ -8,35 +8,36 @@ import { LibraryUiContext, type DetailTarget } from './ui.ts';
 // PDF.js, JSZip and Tesseract are only loaded when importing or retrieving a book.
 const ImportDialog = lazy(() => import('./ImportDialog.tsx').then((m) => ({ default: m.ImportDialog })));
 
-type NavItem = { to: string; si: string; en: string; end?: boolean };
+type NavItem = { to: string; en: string; end?: boolean };
 const NAV: { heading?: string; items: NavItem[] }[] = [
   {
     items: [
-      { to: '/library', si: 'සිංහල පොත්', en: 'Sinhala Books', end: true },
-      { to: '/library/en', si: 'ඉංග්‍රීසි පොත්', en: 'English Books' },
+      { to: '/library', en: 'Sinhala Books', end: true },
+      { to: '/library/en', en: 'English Books' },
     ],
   },
   {
-    heading: 'Discover · සොයන්න',
+    heading: 'Discover',
     items: [
-      { to: '/library/category/si-novels', si: 'සිංහල නවකතා', en: 'Sinhala Novels' },
-      { to: '/library/category/si-short-stories', si: 'කෙටිකතා', en: 'Short Stories' },
-      { to: '/library/category/si-classical', si: 'සම්භාව්‍ය සාහිත්‍යය', en: 'Classical Literature' },
-      { to: '/library/category/si-translated', si: 'පරිවර්තන', en: 'Translated Literature' },
-      { to: '/library/authors', si: 'කතුවරුන්', en: 'Authors' },
-      { to: '/library/wattpad', si: 'Wattpad කතා', en: 'Wattpad Stories' },
+      { to: '/library/category/si-novels', en: 'Sinhala Novels' },
+      { to: '/library/category/si-short-stories', en: 'Short Stories' },
+      { to: '/library/category/si-classical', en: 'Classical Literature' },
+      { to: '/library/category/si-translated', en: 'Translated Literature' },
+      { to: '/library/authors', en: 'Authors' },
+      { to: '/library/wattpad', en: 'Wattpad Stories' },
     ],
   },
   {
-    heading: 'My library · මගේ පුස්තකාලය',
+    heading: 'My library',
     items: [
-      { to: '/library/shelf/reading', si: 'දැන් කියවන', en: 'Continue Reading' },
-      { to: '/library/shelf/favorite', si: 'ප්‍රියතම', en: 'Favorites' },
-      { to: '/library/shelf/want', si: 'කියවීමට', en: 'Want to Read' },
-      { to: '/library/shelf/finished', si: 'කියවා අවසන්', en: 'Finished' },
-      { to: '/library/shelf/imported', si: 'මගේ පොත්', en: 'My Book Collection' },
-      { to: '/library/shelf/recent', si: 'අලුතින් එක් කළ', en: 'Recently Added' },
-      { to: '/library/shelf/bookmarks', si: 'පිටු සලකුණු', en: 'Bookmarks' },
+      { to: '/library/shelf/reading', en: 'Continue Reading' },
+      { to: '/library/shelf/favorite', en: 'Favorites' },
+      { to: '/library/shelf/want', en: 'Want to Read' },
+      { to: '/library/shelf/finished', en: 'Finished' },
+      { to: '/library/shelf/imported', en: 'My Book Collection' },
+      { to: '/library/shelf/recent', en: 'Recently Added' },
+      { to: '/library/shelf/bookmarks', en: 'Bookmarks' },
+      { to: '/library/stats', en: 'Reading Statistics' },
     ],
   },
 ];
@@ -118,10 +119,7 @@ export function LibraryLayout() {
                             }`
                           }
                         >
-                          <span lang="si" className="whitespace-nowrap">
-                            {item.si}
-                          </span>
-                          <span className="truncate text-[11px] opacity-60">{item.en}</span>
+                          <span className="truncate">{item.en}</span>
                         </NavLink>
                       </li>
                     ))}
@@ -174,7 +172,7 @@ function HeaderSearch() {
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="පොතක්, කතුවරයෙක් හෝ ISBN · Search books"
+        placeholder="Search books, authors or ISBN"
         aria-label="Search books"
         className="w-full rounded-full border border-[#5b3a21]/20 bg-white/60 px-4 py-1.5 text-sm outline-none focus:border-[#8a5a2e]"
       />

@@ -1,6 +1,7 @@
 import type { ListId } from '../db/db.ts';
 import { Cover } from './Cover.tsx';
 import { setInList, type ListEntry } from './data.ts';
+import { textLang } from './ui.ts';
 
 /**
  * One book on a shelf or in results. The heart toggles Favorites without
@@ -33,13 +34,10 @@ export function BookCard({
           author={entry.authors[0]}
           className="transition group-hover:-translate-y-1 group-hover:shadow-xl"
         />
-        <div
-          className="mt-2 line-clamp-2 text-sm leading-snug font-medium"
-          lang={entry.language === 'si' ? 'si' : undefined}
-        >
+        <div className="mt-2 line-clamp-2 text-sm leading-snug font-medium" lang={textLang(entry.title)}>
           {entry.title}
         </div>
-        <div className="line-clamp-1 text-xs text-[#5b3a21]/80">
+        <div className="line-clamp-1 text-xs text-[#5b3a21]/80" lang={textLang(entry.authors.join(' '))}>
           {entry.authors.join(', ') || 'Unknown author'}
         </div>
         {badge && (

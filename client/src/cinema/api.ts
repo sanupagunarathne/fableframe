@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import type {
+  Adaptation,
+  ForYou,
   CatalogPage,
   CinemaHome,
   Genre,
@@ -46,18 +48,28 @@ export const cinemaApi = {
   status: () => get<CinemaStatus>('/status'),
   home: () => get<CinemaHome>('/home'),
   genres: (type: MediaType) => get<Genre[]>(`/genres/${type}`),
-  discover: (type: MediaType, o: { langs: string[]; genres: number[]; sort: string; page: number }) =>
+  discover: (
+    type: MediaType,
+    o: { langs: string[]; genres: number[]; sort: string; page: number; from?: number; to?: number },
+  ) =>
     get<CatalogPage>(
       `/discover/${type}?${new URLSearchParams({
         langs: o.langs.join(','),
         genres: o.genres.join(','),
         sort: o.sort,
         page: String(o.page),
+        ...(o.from ? { from: String(o.from) } : {}),
+        ...(o.to ? { to: String(o.to) } : {}),
       })}`,
     ),
   search: (q: string, type: 'multi' | MediaType, page = 1) =>
     get<CatalogPage>(`/search?${new URLSearchParams({ q, type, page: String(page) })}`),
   details: (type: MediaType, id: number) => get<MediaDetails>(`/${type}/${id}`),
+  forYou: (seeds: string) => get<ForYou>(`/for-you?seeds=${encodeURIComponent(seeds)}`),
+  adaptations: (title: string, authors: string[]) =>
+    get<{ items: Adaptation[] }>(
+      `/adaptations?${new URLSearchParams({ title, authors: authors.join('|') })}`,
+    ),
   season: (id: number, n: number) => get<SeasonDetails>(`/tv/${id}/season/${n}`),
   streams: (type: MediaType, id: number, season?: number, episode?: number) =>
     get<StreamResponse>(

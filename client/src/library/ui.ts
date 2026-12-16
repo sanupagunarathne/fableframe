@@ -41,5 +41,8 @@ export function readableAttribution(s: string): string {
 /** Group names such as "Wikibooks contributors" are not authors you can search for. */
 export const isPersonName = (a: string) => !/contributors$/i.test(a);
 
+/** lang="si" for text written in Sinhala script (fonts and line spacing follow it). */
+export const textLang = (s?: string) => (s && /[\u0D80-\u0DFF]/.test(s) ? 'si' : undefined);
+
 export const langLabel = (l: string) =>
-  l === 'si' ? 'සිංහල' : l === 'en' ? 'English' : l === 'mixed' ? 'සිංහල / English' : 'Unknown';
+  l === 'si' ? 'Sinhala' : l === 'en' ? 'English' : l === 'mixed' ? 'Sinhala / English' : 'Unknown';

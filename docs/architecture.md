@@ -106,12 +106,37 @@ retrieved, so the two stay connected. Views update live through
 - The entrance scenery is CSS only (`styles/world.css`): no images to
   download, and it is sharp at any size.
 
+## Phase 6: adaptations, For You, search intent, statistics
+
+- `server/src/cinema/adaptations.ts`: finds films and series made from a book.
+  It searches TMDB by the title (and the Sinhala title in English letters),
+  then grades each title match: **confirmed** when a source-writer credit
+  (Novel, Book, Short Story, Author…) is the same person as the book's author
+  (compared across scripts with `looseKey`), **likely** when TMDB's "based on
+  novel or book" keyword is present, otherwise **possible**. A leading
+  "Author's" is dropped from catalogue titles first.
+- `tmdb.ts` `basedOn()` derives the same credit for a film's page.
+- `server/src/cinema/foryou.ts`: the client sends compact seeds
+  (`type:id:role`, from your watch history and lists; nothing else) and the
+  server builds the release radar, upcoming rows and recommendations from TMDB.
+  Recommendations must share the seed's original language, or, for well-known
+  seeds, a genre; little-known seeds add same-language discover results.
+- `shared/intent.ts`: rule-based query understanding (no AI model).
+  `parseCinemaQuery` finds languages, genres, decades or year ranges, "new" or
+  "best", and movie or series; a query with only filters goes to the browse
+  page. `parseBookQuery` handles "by X" and "about X".
+- Statistics: `db.activity` (Dexie v4) adds seconds per day, kind and title
+  (`logActivity`). `reader/useReadingTime.ts` counts 20 s ticks while the tab
+  is visible and there was input in the last 3 minutes; `cinema/Player.tsx`
+  reports every 15 s of playback. Charts are plain SVG
+  (`components/ActivityChart.tsx`).
+
 ## Storage
 
 - `localStorage`: reader preferences (Zustand `persist`).
 - IndexedDB via Dexie: books, chapters, images, optional original files,
   progress, bookmarks, OCR cache, collections, watch progress, cinema lists,
-  local video file handles and their subtitles. Dexie was adopted because it makes compound
+  local video file handles and their subtitles, and reading/watching time per day. Dexie was adopted because it makes compound
   keys and transactions much simpler; it is small and Apache-2.0.
 
 ## Decisions that differ from the original proposal

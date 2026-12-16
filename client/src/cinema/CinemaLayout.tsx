@@ -6,8 +6,10 @@ const NAV = [
   { to: '/cinema', label: 'Home', end: true },
   { to: '/cinema/movies', label: 'Movies' },
   { to: '/cinema/tv', label: 'Series' },
+  { to: '/cinema/for-you', label: 'For You' },
   { to: '/cinema/list/watchlist', label: 'My List' },
   { to: '/cinema/list/history', label: 'History' },
+  { to: '/cinema/stats', label: 'Stats' },
 ];
 
 export function CinemaLayout() {
@@ -83,7 +85,7 @@ function HeaderSearch() {
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Search movies & series"
+        placeholder="Search, or try “sinhala dramas from the 90s”"
         aria-label="Search movies and series"
         className="w-36 rounded-full bg-white/10 px-4 py-1.5 text-sm ring-1 ring-white/15 outline-none placeholder:text-white/40 focus:w-56 focus:ring-white/40 sm:w-56 sm:focus:w-72"
       />

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CINEMA_LANGUAGES, type MediaSummary, type MediaType } from '@shared/cinema.ts';
 import { cinemaApi, useLoad, type CinemaApiError } from './api.ts';
 import { ErrorNote, Grid, PosterCard } from './Cards.tsx';
@@ -17,6 +17,15 @@ export function BrowseView({ type }: { type: MediaType }) {
   const langs = (params.get('langs') ?? '').split(',').filter(Boolean);
   const genres = (params.get('genres') ?? '').split(',').filter(Boolean).map(Number);
   const sort = SORTS.some((s) => s.id === params.get('sort')) ? params.get('sort')! : 'popular';
+  const from = Number(params.get('from')) || undefined;
+  const to = Number(params.get('to')) || undefined;
+  const asked = params.get('asked');
+  const clearYears = () => {
+    const p = new URLSearchParams(params);
+    p.delete('from');
+    p.delete('to');
+    setParams(p, { replace: true });
+  };
   const genreList = useLoad(`genres:${type}`, () => cinemaApi.genres(type));
 
   const toggle = (key: 'langs' | 'genres', value: string) => {
@@ -27,11 +36,24 @@ export function BrowseView({ type }: { type: MediaType }) {
     else p.delete(key);
     setParams(p, { replace: true });
   };
-  const filterKey = `${type}|${langs.join(',')}|${genres.join(',')}|${sort}`;
+  const filterKey = `${type}|${langs.join(',')}|${genres.join(',')}|${sort}|${from}|${to}`;
+  const years =
+    from && to ? (from === to ? `${from}` : `${from}–${to}`) : from ? `${from} on` : to ? `up to ${to}` : '';
 
   return (
     <div className="px-4 pt-6 md:px-10">
       <h1 className="text-3xl font-bold tracking-tight">{type === 'movie' ? 'Movies' : 'Series'}</h1>
+      {asked && (
+        <p className="mt-2 text-sm text-white/60">
+          Showing filters for “{asked}”.{' '}
+          <Link
+            to={`/cinema/search?${new URLSearchParams({ q: asked, plain: '1' })}`}
+            className="text-white underline underline-offset-2"
+          >
+            Search for these words instead
+          </Link>
+        </p>
+      )}
 
       <div className="mt-5 space-y-3">
         <ChipGroup label="Languages (choose several)">
@@ -49,6 +71,13 @@ export function BrowseView({ type }: { type: MediaType }) {
                 {g.name}
               </Chip>
             ))}
+          </ChipGroup>
+        )}
+        {years && (
+          <ChipGroup label="Years">
+            <Chip on onClick={clearYears}>
+              {years} ✕
+            </Chip>
           </ChipGroup>
         )}
         <ChipGroup label="Sort">
@@ -70,7 +99,10 @@ export function BrowseView({ type }: { type: MediaType }) {
 
       <div className="mt-8">
         {/* Remount on filter change so pages start again from 1. */}
-        <Results key={filterKey} load={(page) => cinemaApi.discover(type, { langs, genres, sort, page })} />
+        <Results
+          key={filterKey}
+          load={(page) => cinemaApi.discover(type, { langs, genres, sort, page, from, to })}
+        />
       </div>
     </div>
   );

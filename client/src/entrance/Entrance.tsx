@@ -110,7 +110,7 @@ export function Entrance() {
             <div className="ff-lib-pages" />
             <div className="ff-lib-page ff-ambient" />
             <div className="ff-lib-cover ff-leather">
-              <span>පොත්</span>
+              <span>❦</span>
             </div>
           </div>
           <div className="ff-motes ff-ambient">
@@ -127,10 +127,10 @@ export function Entrance() {
           aria-keyshortcuts="L"
         />
         <div className="ff-world-text text-[#2a1a0e]">
-          <p className="ff-kicker text-[#8a5a2e]">Library · පුස්තකාලය</p>
-          <h2 className="ff-title font-display">සිංහල සහ ඉංග්‍රීසි පොත්</h2>
+          <p className="ff-kicker text-[#8a5a2e]">Library</p>
+          <h2 className="ff-title font-display">Sinhala &amp; English Books</h2>
           <p className="ff-sub text-[#5b3a21]">
-            Sinhala &amp; English books — cream pages, black ink, turning paper.
+            Read like a real book — cream pages, black ink, turning paper.
           </p>
           <span className="ff-cta border-[#5b3a21]/50 text-[#3a2414]">Enter Library</span>
           {resume?.library && (

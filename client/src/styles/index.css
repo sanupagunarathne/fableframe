@@ -51,3 +51,10 @@ body {
   background: radial-gradient(ellipse at 50% -10%, #1d1f2b 0%, var(--color-night) 60%);
   color: #ece7df;
 }
+
+/* Sinhala text in the interface (book titles, names): room for the vowel
+   signs above and below the letters, so line clamps never cut them. The
+   reader's pages keep their own spacing setting. */
+[lang='si']:not(.ff-paper, .ff-paper *) {
+  line-height: 1.6;
+}

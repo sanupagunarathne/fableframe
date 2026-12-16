@@ -283,10 +283,6 @@
   line-height: 1.05;
   letter-spacing: -0.01em;
 }
-.ff-world-library .ff-title {
-  font-size: clamp(2rem, 3.3vw, 3.3rem);
-  line-height: 1.2;
-}
 .ff-world-cinema .ff-title {
   font-weight: 600;
   text-shadow: 0 2px 30px rgb(0 0 0 / 0.8);

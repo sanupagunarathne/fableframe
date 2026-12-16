@@ -1,3 +1,4 @@
+import { useReadingTime } from './useReadingTime.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { BookRecord, ReadingLocation } from '@shared/book.ts';
@@ -73,6 +74,7 @@ export function ReaderPage() {
   const settings = useReaderSettings();
   const vp = useViewport();
   const [book, setBook] = useState<BookRecord | null>(null);
+  useReadingTime(book ?? undefined);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [current, setCurrent] = useState<PageRef | null>(null);
@@ -554,7 +556,7 @@ function SearchPanel({ book, onJump }: { book: BookRecord; onJump: (loc: Reading
           value={q}
           onChange={(e) => setQ(e.target.value)}
           className="min-w-0 flex-1 rounded-full border border-current/20 bg-white/60 px-4 py-2 text-sm text-black"
-          placeholder="වචනයක් / a word…"
+          placeholder="Search in this book…"
         />
         <button className="rounded-full bg-[#3a2414] px-4 text-sm text-amber-50">Find</button>
       </form>

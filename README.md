@@ -1,11 +1,11 @@
 # Fableframe
 
-A personal, locally hosted cinema and **Sinhala-first** digital library with an
+A personal, locally hosted cinema and a Sinhala and English digital library with an
 immersive, physical-book reader. Runs on your own computer at `localhost`: no
 accounts, no database server, no paid services.
 
 **Status:** Phase 0 feasibility tests done (see [docs/phase0-feasibility.md](docs/phase0-feasibility.md)),
-the **core book reader (Phase 2)**, the **library dashboard (Phase 3)**, the **cinema (Phase 4)** and the **artistic entrance (Phase 5)** working:
+the **core book reader (Phase 2)**, the **library dashboard (Phase 3)**, the **cinema (Phase 4)**, the **artistic entrance (Phase 5)** and the **advanced features (Phase 6)** working:
 
 - Import your own **PDF** (text or scanned) and **EPUB** files — drag and drop.
 - **Sinhala OCR** (Tesseract, runs locally) for scanned pages, legacy-font pages
@@ -18,7 +18,9 @@ the **core book reader (Phase 2)**, the **library dashboard (Phase 3)**, the **c
   margins, alignment, reduced motion, optional page sound, table of contents,
   search in book, bookmarks, original-page view for PDFs, full screen.
 - Progress and bookmarks saved locally and restored exactly.
-- **Library dashboard (Phase 3):** Sinhala-first home and navigation; search
+- **Library dashboard (Phase 3):** Sinhala and English books side by side, with
+  an English interface (book titles and author names stay in the script the
+  catalogue gives, and Sinhala text gets a Sinhala font and taller lines); search
   by anything, title, author, subject or ISBN across Sinhala Wikibooks,
   Internet Archive, Open Library, Google Books and Project Gutenberg, with
   per-source status, language filter and "only books I can read here".
@@ -69,6 +71,33 @@ the **core book reader (Phase 2)**, the **library dashboard (Phase 3)**, the **c
   entrance): each environment remembers the page and scroll position you
   left (for the browser session), so switching back returns you there,
   including into the open book.
+
+- **Advanced features (Phase 6):**
+  - **Books on screen:** a book's detail panel lists films and series made from
+    it. "Confirmed" means TMDB credits the book's author as the source writer;
+    "likely" means TMDB marks the title as based on a book; same-title matches
+    without that evidence are kept apart as "not confirmed". A film's page
+    says which novel it is based on and links back to the book and the
+    author's other books in the Library.
+  - **For You** (cinema): a release radar (new episodes of series you watch,
+    dates for watchlist films), upcoming films in the languages you watch, and
+    recommendations explained by the title they came from. Worked out on your
+    computer from TMDB data; recommendations from little-known films stay in
+    the same language so they do not drift into unrelated blockbusters.
+  - **Smarter search:** "sinhala drama movies from the 90s" opens the movie
+    catalogue already filtered by language, genre and years (with a link to
+    search for the words instead). In the Library, "novels by Martin
+    Wickramasinghe" searches by author and "books about Buddhism" by subject.
+    A "More by authors you read" shelf appears on the Library home.
+  - **Reading and watching statistics:** time read and watched per day (last 30
+    days, with a table view), streaks, most read and watched, and the share in
+    Sinhala. Reading time counts only while a book is open and you turn pages;
+    watching time only while a video plays in a visible tab. Stored in this
+    browser only.
+  - **Not built:** a local AI assistant. It would need a local model download
+    of several gigabytes and a model that handles Sinhala well, and no feature
+    here needs one yet. Immersive reading surroundings already exist in the
+    reader (Phase 2).
 
 ## Run it
 

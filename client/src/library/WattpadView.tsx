@@ -1,3 +1,4 @@
+import { textLang } from './ui.ts';
 import { useState } from 'react';
 import { db } from '../db/db.ts';
 import { setInList, useLibraryData } from './data.ts';
@@ -72,10 +73,7 @@ export function WattpadView() {
 
   return (
     <div className="max-w-3xl pt-8">
-      <h1 className="font-display text-3xl text-[#2a1a0e] md:text-4xl">
-        <span lang="si">Wattpad කතා</span>{' '}
-        <span className="text-xl text-[#5b3a21]/60">· Wattpad Stories</span>
-      </h1>
+      <h1 className="font-display text-3xl text-[#2a1a0e] md:text-4xl">Wattpad Stories</h1>
       <div className="mt-4 rounded-lg border border-amber-800/20 bg-amber-100/50 p-4 text-sm leading-relaxed">
         <p>
           <strong>Reading list only.</strong> Wattpad has no public API, and its terms forbid apps from
@@ -101,7 +99,7 @@ export function WattpadView() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="e.g. සිංහල කතා, Sinhala novel, ආදර කතා"
+            placeholder="e.g. Sinhala novel, romance, a story title"
             className="min-w-0 flex-1 rounded-full border border-[#5b3a21]/25 bg-white/70 px-4 py-2"
             aria-label="Search Wattpad"
           />
@@ -165,7 +163,7 @@ export function WattpadView() {
                   onChange={() => setLang(l)}
                   className="accent-[#3a2414]"
                 />
-                {l === 'si' ? 'සිංහල' : 'English'}
+                {l === 'si' ? 'Sinhala' : 'English'}
               </label>
             ))}
             <button
@@ -192,12 +190,12 @@ export function WattpadView() {
                     target="_blank"
                     rel="noreferrer noopener"
                     className="font-medium underline-offset-2 hover:underline"
-                    lang={r.language === 'si' ? 'si' : undefined}
+                    lang={textLang(r.title)}
                   >
                     {r.title} ↗
                   </a>
                   <div className="text-xs text-[#5b3a21]/75">
-                    {[r.authors.join(', '), r.language === 'si' ? 'සිංහල' : 'English', r.note]
+                    {[r.authors.join(', '), r.language === 'si' ? 'Sinhala' : 'English', r.note]
                       .filter(Boolean)
                       .join(' · ')}
                   </div>

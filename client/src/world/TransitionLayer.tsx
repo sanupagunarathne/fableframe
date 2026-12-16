@@ -239,8 +239,8 @@ function Run({ t }: { t: ActiveTransition }) {
                 <div className="ff-t-cover">
                   <div className="ff-t-cover-front ff-leather">
                     <span className="ff-t-cover-title">
-                      පුස්තකාලය
-                      <small>Library</small>
+                      Library
+                      <small>Fableframe</small>
                     </span>
                   </div>
                   <div className="ff-t-cover-inside" />

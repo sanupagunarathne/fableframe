@@ -1,3 +1,4 @@
+import { useGoTo } from '../world/useGoTo.ts';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -87,6 +88,7 @@ function Title({ d }: { d: MediaDetails }) {
             )}
             {d.tagline && <p className="mt-4 text-white/60 italic">{d.tagline}</p>}
             {d.overview && <p className="mt-3 leading-relaxed text-white/85">{d.overview}</p>}
+            {d.basedOn && <BasedOnNote d={d} />}
 
             <div className="mt-6 flex flex-wrap gap-2">
               {d.type === 'movie' && (
@@ -389,5 +391,49 @@ function Seasons({ d }: { d: MediaDetails }) {
         </button>
       )}
     </section>
+  );
+}
+
+/** The written source TMDB credits, with a way into the library to find it. */
+function BasedOnNote({ d }: { d: MediaDetails }) {
+  const goTo = useGoTo();
+  const b = d.basedOn!;
+  const kind = (b.authors[0]?.role ?? 'book').toLowerCase().replace('author', 'book');
+  // Sinhala films often carry the Sinhala title after the English one: search with that.
+  const sinhala = d.originalTitle?.split(/\s+[-–—]\s+/).find((p) => /[\u0D80-\u0DFF]/.test(p));
+  const q = sinhala ?? (d.originalLanguage !== 'en' && d.originalTitle ? d.originalTitle : d.title);
+  const go = (path: string) => (e: React.MouseEvent) => {
+    e.preventDefault();
+    goTo('to-library', path);
+  };
+  const titleSearch = `/library/search?${new URLSearchParams({ q, lang: 'all', by: 'title' })}`;
+  const author = b.authors[0]?.name;
+  const authorSearch =
+    author && `/library/search?${new URLSearchParams({ q: author, lang: 'all', by: 'author' })}`;
+  return (
+    <p className="mt-3 text-sm text-white/75">
+      {b.authors.length ? (
+        <>
+          Based on the {kind} by {b.authors.map((a) => a.name).join(', ')}.
+        </>
+      ) : (
+        <>Based on a book.</>
+      )}{' '}
+      <a href={titleSearch} onClick={go(titleSearch)} className="text-white underline underline-offset-2">
+        Find the book in the Library
+      </a>
+      {authorSearch && (
+        <>
+          {' · '}
+          <a
+            href={authorSearch}
+            onClick={go(authorSearch)}
+            className="text-white underline underline-offset-2"
+          >
+            More by {author}
+          </a>
+        </>
+      )}
+    </p>
   );
 }
