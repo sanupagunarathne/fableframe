@@ -14,7 +14,7 @@ export function CinemaHome() {
       {featured ? <Hero item={featured} /> : <div className="h-6" />}
       {home.error && (
         <div className="mt-6">
-          <ErrorNote error={home.error} />
+          <ErrorNote error={home.error} onRetry={home.retry} />
         </div>
       )}
       {home.loading && <p className="px-4 pt-10 text-white/50 md:px-10">Loading the catalog…</p>}

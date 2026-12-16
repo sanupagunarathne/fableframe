@@ -17,7 +17,7 @@ loadDotEnv();
 
 export const config = {
   port: Number(process.env.FABLEFRAME_PORT ?? 5174),
-  cacheDir: join(ROOT, '.cache'),
+  cacheDir: process.env.FABLEFRAME_CACHE_DIR || join(ROOT, '.cache'),
   googleBooksKey: process.env.GOOGLE_BOOKS_API_KEY || undefined,
   tmdbToken: process.env.TMDB_READ_TOKEN || undefined,
   /** TMDB API base; only changed for testing against a local stand-in server. */

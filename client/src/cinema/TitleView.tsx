@@ -20,7 +20,7 @@ export function TitleView({ type }: { type: MediaType }) {
   if (details.error)
     return (
       <div className="pt-8">
-        <ErrorNote error={details.error} />
+        <ErrorNote error={details.error} onRetry={details.retry} />
       </div>
     );
   if (!details.data) return <p className="px-4 pt-10 text-white/50 md:px-10">Loading…</p>;

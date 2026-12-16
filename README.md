@@ -5,7 +5,8 @@ immersive, physical-book reader. Runs on your own computer at `localhost`: no
 accounts, no database server, no paid services.
 
 **Status:** Phase 0 feasibility tests done (see [docs/phase0-feasibility.md](docs/phase0-feasibility.md)),
-the **core book reader (Phase 2)**, the **library dashboard (Phase 3)**, the **cinema (Phase 4)**, the **artistic entrance (Phase 5)** and the **advanced features (Phase 6)** working:
+the **core book reader (Phase 2)**, the **library dashboard (Phase 3)**, the **cinema (Phase 4)**, the **artistic entrance (Phase 5)** and the **advanced features (Phase 6)** working, with
+automated tests and fixes from **testing and optimization (Phase 7)** (see [docs/testing.md](docs/testing.md)):
 
 - Import your own **PDF** (text or scanned) and **EPUB** files — drag and drop.
 - **Sinhala OCR** (Tesseract, runs locally) for scanned pages, legacy-font pages
@@ -101,7 +102,7 @@ the **core book reader (Phase 2)**, the **library dashboard (Phase 3)**, the **c
 
 ## Run it
 
-Requires Node.js 20+.
+Requires Node.js 20+ and a recent browser (Chrome/Edge 119+, Firefox 121+ or Safari 17.4+).
 
 ```bash
 npm install
@@ -133,7 +134,9 @@ Production-style: `npm run build && npm start`, then open http://127.0.0.1:5174.
 | Command             |                                |
 | ------------------- | ------------------------------ |
 | `npm run dev`       | frontend + backend with reload |
-| `npm test`          | unit tests (Vitest)            |
+| `npm test`          | unit + server tests (Vitest)   |
+| `npm run test:e2e`  | browser tests (Playwright)     |
+| `npm run test:all`  | both                           |
 | `npm run typecheck` | TypeScript checks              |
 | `npm run lint`      | ESLint                         |
 
@@ -141,6 +144,7 @@ Production-style: `npm run build && npm start`, then open http://127.0.0.1:5174.
 
 - [Phase 0 feasibility results](docs/phase0-feasibility.md)
 - [Architecture and decisions](docs/architecture.md)
+- [Testing, results and browser support](docs/testing.md)
 
 All libraries and fonts are free and open source (MIT, Apache-2.0, OFL, BSD).
 Content from providers keeps its source and licence; check copyright for your

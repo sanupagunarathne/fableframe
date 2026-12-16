@@ -173,6 +173,7 @@ export function Player({
   }, []);
 
   const toggleFullscreen = useCallback(() => {
+    if (!document.fullscreenEnabled) return;
     if (document.fullscreenElement) void document.exitFullscreen();
     else void wrap.current?.requestFullscreen().catch(() => {});
   }, []);
@@ -438,9 +439,11 @@ export function Player({
                 {theater ? '▭' : '▬'}
               </CtlButton>
             )}
-            <CtlButton label="Full screen (f)" onClick={toggleFullscreen}>
-              {fullscreen ? '⤡' : '⤢'}
-            </CtlButton>
+            {document.fullscreenEnabled && (
+              <CtlButton label="Full screen (f)" onClick={toggleFullscreen}>
+                {fullscreen ? '⤡' : '⤢'}
+              </CtlButton>
+            )}
           </div>
         </div>
       </div>

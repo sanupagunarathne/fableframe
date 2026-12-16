@@ -131,6 +131,22 @@ retrieved, so the two stay connected. Views update live through
   reports every 15 s of playback. Charts are plain SVG
   (`components/ActivityChart.tsx`).
 
+## Reliability (Phase 7)
+
+- `server/src/app.ts` builds the Express app; `index.ts` only listens on
+  127.0.0.1. Tests start the same app on a free port.
+- `server/src/cache.ts`: API responses are cached on disk with a time-to-live;
+  an expired copy is served (flagged stale) when a provider fails; at most 500
+  entries stay in memory; files older than 30 days, or beyond 200 MB in total,
+  are deleted at startup. A cache write that fails never fails the request.
+- Each world and page is a separate chunk loaded on first visit
+  (`React.lazy`), inside an error boundary
+  (`client/src/components/ErrorBoundary.tsx`) that turns a crash or a missing
+  chunk into a recovery screen.
+- Failed cinema requests carry their HTTP status, so the page can say what
+  went wrong (server not running, TMDB busy, offline, rate limited) and offer
+  "Try again". See [testing.md](testing.md).
+
 ## Storage
 
 - `localStorage`: reader preferences (Zustand `persist`).

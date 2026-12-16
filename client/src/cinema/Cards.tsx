@@ -125,9 +125,42 @@ export function ListButton({ list, item }: { list: CinemaListId; item: MediaSumm
   );
 }
 
-export function ErrorNote({ error }: { error: { message: string; notConfigured?: boolean } }) {
+/** A plain-language explanation of a failed request, the technical detail, and a retry button. */
+export function ErrorNote({
+  error,
+  onRetry,
+}: {
+  error: { message: string; notConfigured?: boolean; status?: number };
+  onRetry?: () => void;
+}) {
   if (error.notConfigured) return <SetupNote />;
-  return <p className="mx-4 rounded-lg bg-red-500/15 p-3 text-sm text-red-200 md:mx-10">{error.message}</p>;
+  const status = error.status ?? 500;
+  const summary =
+    status === 0
+      ? 'The Fableframe server is not responding. Check that it is still running (npm run dev), then try again.'
+      : status === 429
+        ? 'TMDB is limiting requests for a moment. Wait a minute, then try again.'
+        : status === 404
+          ? 'This title could not be found on TMDB.'
+          : status >= 500 || status === 408
+            ? navigator.onLine
+              ? 'The movie catalogue (TMDB) could not be reached. It may be busy; try again in a moment.'
+              : 'You seem to be offline. The catalogue needs the internet; your lists, history and local videos still work.'
+            : 'Something went wrong while loading this page.';
+  return (
+    <div role="alert" className="mx-4 rounded-lg bg-red-500/15 p-4 text-sm text-red-100 md:mx-10">
+      <p>{summary}</p>
+      <p className="mt-1 text-xs text-red-200/70">Details: {error.message}</p>
+      {onRetry && status !== 404 && (
+        <button
+          onClick={onRetry}
+          className="mt-3 rounded-full bg-white/10 px-4 py-1.5 text-sm text-white ring-1 ring-white/20 hover:bg-white/20"
+        >
+          Try again
+        </button>
+      )}
+    </div>
+  );
 }
 
 /** Shown until a TMDB token is configured. */

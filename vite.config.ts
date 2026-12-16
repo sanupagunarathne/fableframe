@@ -20,6 +20,8 @@ export default defineConfig({
   build: { outDir: '../dist', emptyOutDir: true },
   test: {
     root: '.',
+    setupFiles: ['server/src/testing/setup.ts'],
+    exclude: ['e2e/**', 'node_modules/**'],
     include: ['client/src/**/*.test.ts', 'server/src/**/*.test.ts', 'shared/**/*.test.ts'],
   },
 });

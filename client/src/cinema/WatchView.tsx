@@ -46,7 +46,7 @@ export function WatchView() {
   if (details.error)
     return (
       <div className="pt-10">
-        <ErrorNote error={details.error} />
+        <ErrorNote error={details.error} onRetry={details.retry} />
       </div>
     );
   if (!details.data) return <p className="p-10 text-white/50">Loading…</p>;

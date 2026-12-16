@@ -65,6 +65,10 @@ async function loadFonts(s: ReaderSettings) {
   await document.fonts.ready;
 }
 
+/** Share of the book before this page: 0% on the first page, 100% on the last. */
+const pagePercent = (page: number | undefined, total: number | undefined) =>
+  page !== undefined && total ? Math.round(((page - 1) / Math.max(total - 1, 1)) * 100) : undefined;
+
 export function ReaderPage() {
   const { bookId: rawId = '' } = useParams();
   // "?at=chapter.block.offset" opens a specific place (used by the Bookmarks shelf).
@@ -169,9 +173,7 @@ export function ReaderPage() {
       const pageNo = L.globalPageNumber(ref);
       const total = L.totalPages();
       // Exact once every chapter is paginated; until then estimate from chapters.
-      const percent = Math.round(
-        (pageNo !== undefined && total ? pageNo / total : readFraction(L, locRef.current)) * 100,
-      );
+      const percent = pagePercent(pageNo, total) ?? Math.round(readFraction(L, locRef.current) * 100);
       setCurrent(ref);
       setPageInfo({ page: pageNo, total, percent, originalPage });
     },
@@ -219,11 +221,11 @@ export function ReaderPage() {
       setLoading(false);
       layout.paginateInBackground(() => {
         flip.refreshFolios();
-        setPageInfo((p) => ({
-          ...p,
-          total: layout.totalPages(),
-          page: flip.currentRef() ? layout.globalPageNumber(flip.currentRef()!) : p.page,
-        }));
+        setPageInfo((p) => {
+          const total = layout.totalPages();
+          const page = flip.currentRef() ? layout.globalPageNumber(flip.currentRef()!) : p.page;
+          return { ...p, total, page, percent: pagePercent(page, total) ?? p.percent };
+        });
       });
     })().catch((e) => !cancelled && setError(String(e)));
 
@@ -355,17 +357,22 @@ export function ReaderPage() {
         >
           Aa
         </button>
-        <button
-          className="ff-btn"
-          aria-label="Full screen"
-          onClick={() =>
-            document.fullscreenElement
-              ? document.exitFullscreen()
-              : document.documentElement.requestFullscreen()
-          }
-        >
-          ⛶
-        </button>
+        {/* Not offered where the browser has no full-screen mode (e.g. Safari on iPhone). */}
+        {document.fullscreenEnabled && (
+          <button
+            className="ff-btn"
+            aria-label="Full screen"
+            onClick={() =>
+              void (
+                document.fullscreenElement
+                  ? document.exitFullscreen()
+                  : document.documentElement.requestFullscreen()
+              ).catch(() => {})
+            }
+          >
+            ⛶
+          </button>
+        )}
       </header>
 
       <div ref={stageRef} className="ff-stage" />

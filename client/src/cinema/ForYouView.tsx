@@ -18,6 +18,7 @@ export function ForYouView() {
     data: fy,
     error,
     loading,
+    retry,
   } = useLoad(seeds === null ? null : `fy:${seeds}`, () => cinemaApi.forYou(seeds ?? ''));
 
   return (
@@ -38,7 +39,7 @@ export function ForYouView() {
 
       {error && (
         <div className="mt-6">
-          <ErrorNote error={error} />
+          <ErrorNote error={error} onRetry={retry} />
         </div>
       )}
       {loading && <p className="px-4 pt-10 text-white/50 md:px-10">Looking through your history…</p>}

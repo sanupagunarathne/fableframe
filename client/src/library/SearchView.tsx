@@ -36,7 +36,8 @@ export function SearchView() {
   const understood = askedBy === 'any' ? parseBookQuery(q) : { q };
   const query = understood.q || q;
   const by: SearchField = understood.by ?? askedBy;
-  const requestKey = category ? `cat:${category.id}` : `q:${query}:${lang}:${by}`;
+  const [attempt, setAttempt] = useState(0);
+  const requestKey = (category ? `cat:${category.id}` : `q:${query}:${lang}:${by}`) + `#${attempt}`;
 
   const [state, setState] = useState<State>({ key: '' });
   const [readableOnly, setReadableOnly] = useState(false);
@@ -170,7 +171,20 @@ export function SearchView() {
         {loading ? (
           <p className="animate-pulse text-[#5b3a21]/80">Searching the libraries…</p>
         ) : current?.error ? (
-          <p className="rounded-lg bg-red-100 p-3 text-sm text-red-900">{current.error}</p>
+          <div role="alert" className="max-w-xl rounded-lg bg-red-100 p-4 text-sm text-red-900">
+            <p>
+              {navigator.onLine
+                ? 'The book sources could not be searched. The Fableframe server may have stopped; check that it is running, then try again.'
+                : 'You seem to be offline. Searching needs the internet; your imported books can still be read.'}
+            </p>
+            <p className="mt-1 text-xs opacity-70">Details: {current.error}</p>
+            <button
+              onClick={() => setAttempt((a) => a + 1)}
+              className="mt-3 rounded-full border border-red-900/30 px-4 py-1.5 hover:bg-red-200"
+            >
+              Try again
+            </button>
+          </div>
         ) : !category && !q ? null : results.length === 0 ? (
           <div className="max-w-xl text-[#5b3a21]/85">
             <p>No books found in the connected sources.</p>

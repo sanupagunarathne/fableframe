@@ -7,3 +7,7 @@ dist/
 client/public/ocr/
 # Local caches written by the backend (OCR language models, API responses)
 .cache/
+
+# Test output
+test-results/
+playwright-report/

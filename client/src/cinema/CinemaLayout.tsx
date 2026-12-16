@@ -19,7 +19,7 @@ export function CinemaLayout() {
     <div className="cinema-env min-h-full">
       {!playing && (
         <header className="sticky top-0 z-30 bg-gradient-to-b from-black/90 to-black/40 backdrop-blur-md">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:flex-nowrap md:px-10">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:px-10 lg:flex-nowrap">
             <NavLink
               to="/cinema"
               className="text-sm font-bold tracking-[0.35em] whitespace-nowrap text-[#e5493a] uppercase"
@@ -28,7 +28,7 @@ export function CinemaLayout() {
             </NavLink>
             <nav
               aria-label="Cinema sections"
-              className="order-last -mx-1 flex w-full gap-1 overflow-x-auto [scrollbar-width:none] md:order-none md:mx-0 md:w-auto"
+              className="order-last -mx-1 flex w-full gap-1 overflow-x-auto [scrollbar-width:none] lg:order-none lg:mx-0 lg:w-auto"
             >
               {NAV.map((n) => (
                 <NavLink

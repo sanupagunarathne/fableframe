@@ -115,6 +115,7 @@ export function Results({ load }: { load: (page: number) => ReturnType<typeof ci
   const [total, setTotal] = useState<{ pages: number; results: number } | null>(null);
   const [error, setError] = useState<CinemaApiError | null>(null);
   const [busy, setBusy] = useState(true);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -135,7 +136,7 @@ export function Results({ load }: { load: (page: number) => ReturnType<typeof ci
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `next` drives loading; `load` changes with the parent key
-  }, [next]);
+  }, [next, attempt]);
 
   const seen = new Set<string>();
   const items = pages.flat().filter((i) => {
@@ -146,7 +147,14 @@ export function Results({ load }: { load: (page: number) => ReturnType<typeof ci
   if (error && !items.length)
     return (
       <div className="-mx-4 md:-mx-10">
-        <ErrorNote error={error} />
+        <ErrorNote
+          error={error}
+          onRetry={() => {
+            setError(null);
+            setBusy(true);
+            setAttempt((a) => a + 1);
+          }}
+        />
       </div>
     );
   return (
