@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { config, ROOT } from './config.ts';
 import { booksRouter } from './routes/books.ts';
+import { cinemaRouter } from './routes/cinema.ts';
 import { ocrRouter } from './routes/ocr.ts';
 
 const app = express();
@@ -16,6 +17,7 @@ app.get('/api/health', (_req, res) => {
   });
 });
 app.use('/api/books', booksRouter);
+app.use('/api/cinema', cinemaRouter);
 app.use('/api/ocr', ocrRouter);
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 

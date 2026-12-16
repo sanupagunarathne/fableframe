@@ -72,11 +72,33 @@ result, under the key `provider:item` — the same id the book gets once it is
 retrieved, so the two stay connected. Views update live through
 `dexie-react-hooks` (Apache-2.0).
 
+## Cinema
+
+- `server/src/cinema/tmdb.ts`: TMDB client (token from `.env`, responses
+  cached in memory), mapped to `shared/cinema.ts` types. Catalogue data only.
+- `server/src/cinema/providers/`: the media provider engine. Each provider
+  implements `find(query) → { streams, external }` and never touches the
+  catalogue. A `StreamSource` states kind (file/hls/youtube), content
+  (full/trailer/clip), licence and attribution; `external` lists matches that
+  exist but can't be played here, with the reason. Adding a provider means
+  adding a file and listing it in `providers/index.ts`.
+- Internet Archive: only items in `feature_films` whose `licenseurl` is a
+  Creative Commons public-domain/licence URL play in-app; items split into
+  several parts are linked instead. Subtitles are fetched through
+  `/api/cinema/subtitle` (archive.org only, validated file names, size limit)
+  and converted to WebVTT. `.asr.srt` files are labelled as automatic captions.
+- Watchmode (paid) is not used. Streaming availability comes from TMDB's
+  watch providers (JustWatch data) and is shown as information only.
+- Local video files use the File System Access API where available (the file
+  handle is kept in IndexedDB; permission is asked again when resuming), with
+  a plain file input fallback.
+
 ## Storage
 
 - `localStorage`: reader preferences (Zustand `persist`).
 - IndexedDB via Dexie: books, chapters, images, optional original files,
-  progress, bookmarks, OCR cache. Dexie was adopted because it makes compound
+  progress, bookmarks, OCR cache, collections, watch progress, cinema lists,
+  local video file handles and their subtitles. Dexie was adopted because it makes compound
   keys and transactions much simpler; it is small and Apache-2.0.
 
 ## Decisions that differ from the original proposal

@@ -1,0 +1,89 @@
+import { useEffect, useState } from 'react';
+import type {
+  CatalogPage,
+  CinemaHome,
+  Genre,
+  MediaDetails,
+  MediaType,
+  SeasonDetails,
+  StreamResponse,
+} from '@shared/cinema.ts';
+
+export class CinemaApiError extends Error {
+  constructor(
+    message: string,
+    readonly notConfigured = false,
+  ) {
+    super(message);
+  }
+}
+
+/** Responses are kept for the session so going back is instant (the backend caches longer). */
+const memo = new Map<string, Promise<unknown>>();
+
+function get<T>(path: string): Promise<T> {
+  let p = memo.get(path) as Promise<T> | undefined;
+  if (!p) {
+    p = fetch(`/api/cinema${path}`).then(async (res) => {
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok)
+        throw new CinemaApiError(body.error ?? `Request failed (HTTP ${res.status})`, !!body.notConfigured);
+      return body as T;
+    });
+    memo.set(path, p);
+    p.catch(() => memo.delete(path));
+  }
+  return p;
+}
+
+export interface CinemaStatus {
+  tmdbConfigured: boolean;
+  watchRegion: string;
+  providers: { id: string; name: string; description: string }[];
+}
+
+export const cinemaApi = {
+  status: () => get<CinemaStatus>('/status'),
+  home: () => get<CinemaHome>('/home'),
+  genres: (type: MediaType) => get<Genre[]>(`/genres/${type}`),
+  discover: (type: MediaType, o: { langs: string[]; genres: number[]; sort: string; page: number }) =>
+    get<CatalogPage>(
+      `/discover/${type}?${new URLSearchParams({
+        langs: o.langs.join(','),
+        genres: o.genres.join(','),
+        sort: o.sort,
+        page: String(o.page),
+      })}`,
+    ),
+  search: (q: string, type: 'multi' | MediaType, page = 1) =>
+    get<CatalogPage>(`/search?${new URLSearchParams({ q, type, page: String(page) })}`),
+  details: (type: MediaType, id: number) => get<MediaDetails>(`/${type}/${id}`),
+  season: (id: number, n: number) => get<SeasonDetails>(`/tv/${id}/season/${n}`),
+  streams: (type: MediaType, id: number, season?: number, episode?: number) =>
+    get<StreamResponse>(
+      `/streams/${type}/${id}${season !== undefined ? `?season=${season}&episode=${episode}` : ''}`,
+    ),
+};
+
+/**
+ * Loads data for a key and returns it while the key is current. Results of
+ * earlier keys are ignored, so fast navigation never shows stale data.
+ */
+export function useLoad<T>(key: string | null, load: () => Promise<T>) {
+  const [state, setState] = useState<{ key: string; data?: T; error?: CinemaApiError }>({ key: '' });
+  useEffect(() => {
+    if (key === null) return;
+    let alive = true;
+    load().then(
+      (data) => alive && setState({ key, data }),
+      (error: CinemaApiError) => alive && setState({ key, error }),
+    );
+    return () => {
+      alive = false;
+    };
+    // `load` is recreated every render; the key identifies the request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const current = state.key === key ? state : undefined;
+  return { data: current?.data, error: current?.error, loading: key !== null && !current };
+}

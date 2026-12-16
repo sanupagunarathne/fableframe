@@ -20,6 +20,10 @@ export const config = {
   cacheDir: join(ROOT, '.cache'),
   googleBooksKey: process.env.GOOGLE_BOOKS_API_KEY || undefined,
   tmdbToken: process.env.TMDB_READ_TOKEN || undefined,
+  /** TMDB API base; only changed for testing against a local stand-in server. */
+  tmdbApiBase: process.env.TMDB_API_BASE || 'https://api.themoviedb.org/3',
+  /** Country used for "where to watch" information (ISO 3166-1), default Sri Lanka. */
+  watchRegion: (process.env.FABLEFRAME_WATCH_REGION || 'LK').toUpperCase(),
   /**
    * Wikimedia asks API clients for a descriptive User-Agent with contact details.
    * Set FABLEFRAME_CONTACT (e.g. an email or URL) in .env; it is sent only to providers.

@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import type { Block, BookRecord, Chapter, ReadingLocation } from '@shared/book.ts';
+import type { MediaSummary, MediaType } from '@shared/cinema.ts';
 import type { MergedBook } from '@shared/providers.ts';
 
 /**
@@ -67,6 +68,51 @@ export interface CollectionRow {
   addedAt: number;
 }
 
+/** Playback position of a movie ("movie:ID") or an episode ("tv:ID:S:E"). */
+export interface WatchProgressRow {
+  key: string;
+  /** "movie:ID" or "tv:ID": groups the episodes of a series. */
+  mediaKey: string;
+  type: MediaType;
+  tmdbId: number;
+  season?: number;
+  episode?: number;
+  episodeTitle?: string;
+  title: string;
+  poster?: string;
+  backdrop?: string;
+  /** Seconds. */
+  position: number;
+  duration: number;
+  finished: boolean;
+  /** Provider id of the source that was playing, e.g. "internetarchive" or "local". */
+  source: string;
+  updatedAt: number;
+}
+
+export type CinemaListId = 'watchlist' | 'favorite';
+export interface CinemaListRow {
+  list: CinemaListId;
+  /** "movie:ID" or "tv:ID". */
+  key: string;
+  item: MediaSummary;
+  addedAt: number;
+}
+
+/**
+ * A video file on this computer chosen for a movie or episode. Only a file
+ * handle is stored (where the browser supports it), never the video itself.
+ */
+export interface MediaFileRow {
+  key: string;
+  name: string;
+  handle?: FileSystemFileHandle;
+  subtitleName?: string;
+  /** Converted WebVTT text of a subtitle file chosen with the video (small). */
+  subtitleVtt?: string;
+  updatedAt: number;
+}
+
 export const db = new Dexie('fableframe') as Dexie & {
   books: EntityTable<BookRecord, 'id'>;
   chapters: EntityTable<ChapterRow, 'bookId'>;
@@ -76,6 +122,9 @@ export const db = new Dexie('fableframe') as Dexie & {
   bookmarks: EntityTable<BookmarkRow, 'id'>;
   ocrCache: EntityTable<OcrCacheRow, 'fileHash'>;
   collections: Table<CollectionRow, [ListId, string]>;
+  watchProgress: EntityTable<WatchProgressRow, 'key'>;
+  cinemaLists: Table<CinemaListRow, [CinemaListId, string]>;
+  mediaFiles: EntityTable<MediaFileRow, 'key'>;
 };
 
 db.version(1).stores({
@@ -88,6 +137,11 @@ db.version(1).stores({
   ocrCache: '[fileHash+page+lang], fileHash',
 });
 db.version(2).stores({ collections: '[list+key], list, key, addedAt' });
+db.version(3).stores({
+  watchProgress: 'key, mediaKey, updatedAt',
+  cinemaLists: '[list+key], list, key, addedAt',
+  mediaFiles: 'key',
+});
 
 export async function loadChapter(bookId: string, index: number): Promise<Chapter> {
   const row = await db.chapters.get([bookId, index] as unknown as string);
