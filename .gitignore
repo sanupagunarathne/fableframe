@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.local
+*.log
+# Copied from node_modules by scripts/copy-ocr-assets.mjs
+client/public/ocr/
+# Local caches written by the backend (OCR language models, API responses)
+.cache/
+
+# Test output
+test-results/
+playwright-report/
