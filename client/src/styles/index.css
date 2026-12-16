@@ -1,0 +1,52 @@
+@import 'tailwindcss';
+@import './fonts.css';
+@import './reader.css';
+
+@theme {
+  --font-ui: 'Noto Sans Sinhala', system-ui, sans-serif;
+  --font-display: 'EB Garamond', 'Noto Serif Sinhala', Georgia, serif;
+  --color-cream: #f4ead5;
+  --color-parchment: #ead9b8;
+  --color-walnut: #5b3a21;
+  --color-umber: #3a2414;
+  --color-ink: #1b140e;
+  --color-brass: #b8863b;
+  --color-night: #07080c;
+  --color-reel: #d94a3a;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible {
+  outline: 2px solid var(--color-brass);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Library environment: cream paper, walnut accents, a faint paper grain. */
+.library-env {
+  background-color: var(--color-cream);
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .25  0 0 0 0 .12  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    radial-gradient(ellipse at 20% 0%, #fff8e8 0%, transparent 60%);
+  color: var(--color-ink);
+}
+.cinema-env {
+  background: radial-gradient(ellipse at 50% -10%, #1d1f2b 0%, var(--color-night) 60%);
+  color: #ece7df;
+}

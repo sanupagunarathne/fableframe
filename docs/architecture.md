@@ -1,0 +1,72 @@
+# Architecture
+
+A modular monolith: a React frontend and a small local Express backend, both on
+`127.0.0.1`. No database server, no login, no cloud services.
+
+```
+client/            React + TypeScript (Vite)
+  entrance/        common dashboard (placeholder until Phase 5)
+  library/         Sinhala-first library, search, import dialog
+  reader/          immersive reader: pagination, page-flip book, controls
+  processing/      EPUB parser, PDF.js extraction, Tesseract OCR, Sinhala repair
+  db/              IndexedDB (Dexie) tables
+  cinema/          placeholder until Phase 4
+server/            Express (loopback only)
+  providers/       one file per book source, common BookProvider interface
+  routes/          /api/books (search, content), /api/ocr (language models)
+shared/            types and logic used by both (book model, merge/dedupe)
+```
+
+## Data flow
+
+```
+search ─► /api/books/search ─► every provider in parallel ─► normalize ─► merge duplicates ─► rank
+open   ─► /api/books/:provider/content ─► EPUB/PDF file (allowlisted hosts only) or HTML chapters
+       ─► processing engine in the browser ─► standardized Book ─► IndexedDB ─► reader
+import ─► PDF/EPUB file (never leaves the computer) ─► same processing engines
+```
+
+## Standardized book model (`shared/book.ts`)
+
+`BookRecord` (metadata) + `Chapter[]` of `Block`s: heading, paragraph (inline
+runs with bold/italic, language, OCR confidence, original page), image (local
+asset key), scene break. Text is stored as data, never as HTML, and rendered
+with `textContent`, so imported or remote HTML can never run scripts.
+
+Reading positions are `{ chapter, block, offset }` — independent of font size or
+screen size. Pages are recomputed whenever layout changes.
+
+## Reader
+
+- `paginate.ts` measures real layout in a hidden element and fills fixed-size
+  pages, splitting paragraphs only at spaces (Sinhala clusters stay intact),
+  keeping headings with the following text, padding chapters to an even page
+  count so spreads stay aligned.
+- `bookLayout.ts` loads and paginates chapters on demand; the rest are
+  paginated in idle time for page numbers.
+- `flipbook.ts` shows a sliding window of ≤ 36 pages in StPageFlip and swaps the
+  window invisibly when you approach its edge.
+
+## Storage
+
+- `localStorage`: reader preferences (Zustand `persist`).
+- IndexedDB via Dexie: books, chapters, images, optional original files,
+  progress, bookmarks, OCR cache. Dexie was adopted because it makes compound
+  keys and transactions much simpler; it is small and Apache-2.0.
+
+## Decisions that differ from the original proposal
+
+| Proposal                  | Decision                                  | Why                                                                                                                                                                                                          |
+| ------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Foliate.js for EPUB       | Own small EPUB parser (JSZip + DOMParser) | Foliate's strength is its own paginated renderer, which would compete with the page-flip book. We need EPUB content as data for our own pagination. Foliate/Readest remain references for annotations later. |
+| Readest components        | Not integrated                            | Readest is a full Tauri app (AGPL-3.0); embedding its code would bring AGPL obligations and a second reader engine.                                                                                          |
+| react-pageflip            | StPageFlip used directly                  | The library moves DOM nodes itself, which fights React.                                                                                                                                                      |
+| DOMPurify for remote HTML | Not needed                                | HTML is parsed in an inert document and converted to data; it is never inserted into the page.                                                                                                               |
+| Gutendex only             | Gutendex + Gutenberg OPDS fallback        | Gutendex was unreachable for long periods during testing.                                                                                                                                                    |
+| GSAP / Motion             | Not installed yet                         | Only needed for Phase 5 transitions. GSAP is free but not open source ("standard no-charge licence"); Motion (MIT) is preferred.                                                                             |
+
+## Security
+
+Backend binds to `127.0.0.1`; content download is restricted per provider to
+an allowlist of hosts, checked on every redirect hop (not an open proxy); file
+size and content-type checks; API keys only in `.env` (git-ignored).
